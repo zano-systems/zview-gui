@@ -34,6 +34,7 @@ mod workq_activity;
 mod workq_detail;
 mod zoom_strip;
 
+use crate::theme::palette;
 use gpui_kit::component::InteractiveElementExt;
 use gpui_kit::component::{
     ActiveTheme, Disableable, Icon, IconName, IndexPath, Sizable, StyledExt, Theme, ThemeMode,
@@ -71,14 +72,6 @@ actions!(
     ]
 );
 
-/* Short aliases for the most common palette roles. */
-const BG: u32 = theme::PALETTE.bg;
-const CARD: u32 = theme::PALETTE.surface;
-const BORDER: u32 = theme::PALETTE.border;
-const MUTED: u32 = theme::PALETTE.muted;
-const PURPLE: u32 = theme::PALETTE.accent;
-const GREEN: u32 = theme::PALETTE.ok;
-const BLUE: u32 = theme::PALETTE.info;
 /// Width of the logotype in the expanded sidebar header.
 const SIDEBAR_LOGO_WIDTH: f32 = 176.;
 
@@ -243,6 +236,8 @@ struct ThreadsApp {
     object_search: Entity<InputState>,
     object_kind: Option<kernel_model::Kind>,
     _object_search_subscription: Subscription,
+    /// Follows the window's OS / browser color scheme.
+    _appearance_subscription: Subscription,
     adapter: adapter_ui::Controls,
 }
 
@@ -302,7 +297,14 @@ impl ThreadsApp {
             cx.subscribe_in(&object_search, window, |_, _, _: &InputEvent, _, cx| {
                 cx.notify()
             });
+        sync_appearance(window.appearance().into(), cx);
+        let appearance_subscription = cx.observe_window_appearance(window, |_, window, cx| {
+            if sync_appearance(window.appearance().into(), cx) {
+                cx.notify();
+            }
+        });
         let mut app = Self {
+            _appearance_subscription: appearance_subscription,
             frame: 0,
             live_history: live_history::History::default(),
             playing: false,
@@ -684,7 +686,7 @@ impl ThreadsApp {
             .items_center()
             .gap_2()
             .text_sm()
-            .text_color(rgb(MUTED))
+            .text_color(rgb(palette().muted))
             .child(div().h_6().px_1().flex().items_center().child("Monitor"))
             .child("›")
             .when(!section_link, |el| {
@@ -718,7 +720,7 @@ impl ThreadsApp {
                                 .ghost()
                                 .small()
                                 .px_1()
-                                .text_color(rgb(MUTED))
+                                .text_color(rgb(palette().muted))
                                 .label(if in_threads {
                                     "Overview"
                                 } else {
@@ -750,7 +752,7 @@ impl ThreadsApp {
                                     .ghost()
                                     .small()
                                     .px_1()
-                                    .text_color(rgb(MUTED))
+                                    .text_color(rgb(palette().muted))
                                     .label(kind.label())
                                     .on_click(cx.listener(move |this, _, window, cx| {
                                         this.follow_object_breadcrumb(Some(kind), window, cx);
@@ -774,7 +776,7 @@ impl ThreadsApp {
                         .px_1()
                         .flex()
                         .items_center()
-                        .text_color(rgb(MUTED))
+                        .text_color(rgb(palette().muted))
                         .child(div().truncate().child(name.to_string())),
                 )
             })
@@ -896,7 +898,7 @@ impl ThreadsApp {
                                         .max_w_full()
                                         .text_xs()
                                         .truncate()
-                                        .text_color(rgb(MUTED))
+                                        .text_color(rgb(palette().muted))
                                         .child("Zephyr runtime inspector"),
                                 )
                             }),
@@ -951,8 +953,8 @@ impl ThreadsApp {
                             .mb(-px(12.))
                             .p_0()
                             .border_t_1()
-                            .border_color(rgb(BORDER))
-                            .bg(rgb(BG))
+                            .border_color(rgb(palette().border))
+                            .bg(rgb(palette().bg))
                     })
                     .when(self.collapsed, |el| el.flex_col().items_center().gap_2())
                     .child(help::sidebar_backing(
@@ -981,8 +983,8 @@ impl ThreadsApp {
             .p_3()
             .rounded_lg()
             .border_1()
-            .border_color(rgb(BORDER))
-            .bg(rgb(CARD))
+            .border_color(rgb(palette().border))
+            .bg(rgb(palette().surface))
             .flex()
             .flex_col()
             .gap_1()
@@ -1000,7 +1002,7 @@ impl ThreadsApp {
                             .debug_selector(move || format!("{id}-title"))
                             .flex_shrink_0()
                             .text_xs()
-                            .text_color(rgb(MUTED))
+                            .text_color(rgb(palette().muted))
                             .child(title),
                     )
                     .when_some(selector, |el, selector| el.child(selector)),
@@ -1048,7 +1050,7 @@ impl ThreadsApp {
                 .ghost()
                 .small()
                 .px_0()
-                .text_color(rgb(MUTED))
+                .text_color(rgb(palette().muted))
                 .label(if active {
                     format!("{} {arrow}", column.label())
                 } else {
@@ -1128,7 +1130,7 @@ impl ThreadsApp {
                             .min_w(px(900.))
                             .rounded_lg()
                             .border_1()
-                            .border_color(rgb(BORDER))
+                            .border_color(rgb(palette().border))
                             .overflow_hidden()
                             .child(
                                 div()
@@ -1136,9 +1138,9 @@ impl ThreadsApp {
                                     .flex()
                                     .flex_shrink_0()
                                     .p_3()
-                                    .bg(rgb(crate::theme::PALETTE.table_head))
+                                    .bg(rgb(palette().table_head))
                                     .text_xs()
-                                    .text_color(rgb(MUTED))
+                                    .text_color(rgb(palette().muted))
                                     .child(div().flex_1().min_w(px(180.)).child(
                                         self.thread_sort_header(thread_sort::Column::Name, cx),
                                     ))
@@ -1181,9 +1183,9 @@ impl ThreadsApp {
                                         let watermark =
                                             runtime.and_then(|r| r.stack_watermark_percent);
                                         let color = if watermark.is_some_and(|v| v >= 70.) {
-                                            crate::theme::PALETTE.warn
+                                            palette().warn
                                         } else {
-                                            GREEN
+                                            palette().ok
                                         };
                                         div()
                                             .id(("thread", i))
@@ -1194,14 +1196,14 @@ impl ThreadsApp {
                                             .p_3()
                                             .text_sm()
                                             .bg(rgb(if self.selected == Some(address) {
-                                                crate::theme::PALETTE.row_selected
+                                                palette().row_selected
                                             } else if i % 2 == 0 {
-                                                crate::theme::PALETTE.row_even
+                                                palette().row_even
                                             } else {
-                                                BG
+                                                palette().bg
                                             }))
                                             .cursor_pointer()
-                                            .hover(|el| el.bg(rgb(crate::theme::PALETTE.hover)))
+                                            .hover(|el| el.bg(rgb(palette().hover)))
                                             .on_click(cx.listener(move |this, _, window, cx| {
                                                 this.selected = Some(address);
                                                 this.open_selected(&OpenThread, window, cx);
@@ -1244,10 +1246,9 @@ impl ThreadsApp {
                                                                 })
                                                                 .size_4()
                                                                 .text_color(rgb(if active {
-                                                                    GREEN
+                                                                    palette().ok
                                                                 } else {
-                                                                    crate::theme::PALETTE
-                                                                        .fg_disabled
+                                                                    palette().fg_disabled
                                                                 })),
                                                             ),
                                                     )
@@ -1293,7 +1294,7 @@ impl ThreadsApp {
                                                 div()
                                                     .w(px(160.))
                                                     .text_xs()
-                                                    .text_color(rgb(MUTED))
+                                                    .text_color(rgb(palette().muted))
                                                     .child(format!(
                                                         "{} / {} B",
                                                         bytes(
@@ -1307,7 +1308,7 @@ impl ThreadsApp {
                                         el.child(
                                             div()
                                                 .p_8()
-                                                .text_color(rgb(MUTED))
+                                                .text_color(rgb(palette().muted))
                                                 .child("No non-idle threads in this snapshot."),
                                         )
                                     }),
@@ -1377,8 +1378,8 @@ impl Render for ThreadsApp {
         let root = div()
             .size_full()
             .flex()
-            .bg(rgb(BG))
-            .text_color(rgb(crate::theme::PALETTE.fg))
+            .bg(rgb(palette().bg))
+            .text_color(rgb(palette().fg))
             .when(matches!(self.screen, Screen::Thread(_)), |el| {
                 el.track_focus(&self.detail_focus)
                     .key_context("ThreadDetail")
@@ -1437,7 +1438,7 @@ impl Render for ThreadsApp {
                                 .child(
                                     div()
                                         .text_sm()
-                                        .text_color(rgb(MUTED))
+                                        .text_color(rgb(palette().muted))
                                         .child("Runtime activity and thread stack usage"),
                                 ))
                                 .children(self.cpu_averaging_controls(cx)),
@@ -1447,7 +1448,7 @@ impl Render for ThreadsApp {
                         ("session-error", self.error.as_deref()),
                         ("session-command-error", self.adapter_command_error()),
                     ].into_iter().filter_map(|(id, error)| error.map(|error| {
-                        div().p_3().flex_shrink_0().rounded_md().bg(rgb(crate::theme::PALETTE.error_bg))
+                        div().p_3().flex_shrink_0().rounded_md().bg(rgb(palette().error_bg))
                             .child(layout::wrapped_note(id, error.to_owned(), false))
                     })))
                     .children(self.adapter_display_notice())
@@ -1521,7 +1522,7 @@ impl Render for ThreadsApp {
                                         "CPU USAGE",
                                         frame.cpu(),
                                         "Non-idle CPU time".into(),
-                                        theme::PALETTE.series_cpu,
+                                        palette().series_cpu,
                                         self.cpu_history()
                                             .with_playhead(self.playback_time(cx)),
                                         None,
@@ -1540,7 +1541,7 @@ impl Render for ThreadsApp {
                                             .unwrap_or_else(|| {
                                                 "Stack measurements unavailable".into()
                                             }),
-                                        theme::PALETTE.series_stack,
+                                        palette().series_stack,
                                         self.stack_history().with_playhead(self.playback_time(cx)),
                                         None,
                                     )
@@ -1555,7 +1556,7 @@ impl Render for ThreadsApp {
                                             format!("{} / {} B", h.allocated_bytes, h.total())
                                         })
                                         .unwrap_or_else(|| "No heaps available".into()),
-                                        theme::PALETTE.series_heap,
+                                        palette().series_heap,
                                         self.heap_history(heap_key.as_ref())
                                             .with_playhead(self.playback_time(cx)),
                                         Some(
@@ -1579,7 +1580,7 @@ impl Render for ThreadsApp {
                                 .child(format!("All threads · {}", frame.visible_threads().len()))
                                 .child(layout::info("thread-activity-info", "About thread activity",
                                     "Green activity icon: CPU activity since previous sample. Gray dashed circle: no observed activity or unavailable. Not current scheduler state.")))
-                            .child(div().text_xs().text_color(rgb(MUTED))
+                            .child(div().text_xs().text_color(rgb(palette().muted))
                                 .child("Click to inspect · ↑/↓ select · Enter to inspect")))
                         .child(self.table(cx))
                     })
@@ -1593,7 +1594,7 @@ impl Render for ThreadsApp {
                             .items_center()
                             .justify_between()
                             .text_xs()
-                            .text_color(rgb(MUTED))
+                            .text_color(rgb(palette().muted))
                             // Keep the spacer so history/playback stays right-aligned.
                             // Session source and history belong to the sidebar.
                             .child(div().flex_1().min_w_0())
@@ -1692,43 +1693,67 @@ impl Render for ThreadsApp {
     }
 }
 
+/// Follow a window appearance: switch the palette and re-apply the toolkit
+/// theme when it changes. Returns whether anything changed.
+fn sync_appearance(appearance: theme::Appearance, cx: &mut App) -> bool {
+    if theme::appearance() == appearance {
+        return false;
+    }
+    theme::set_appearance(appearance);
+    apply_theme(cx);
+    true
+}
+
+/// Apply the active palette to the toolkit theme, keeping host fonts.
 fn apply_theme(cx: &mut App) {
-    Theme::change(ThemeMode::Dark, None, cx);
+    let fonts = cx
+        .try_global::<Theme>()
+        .map(|theme| (theme.font_family.clone(), theme.mono_font_family.clone()));
+    let mode = if theme::appearance().is_dark() {
+        ThemeMode::Dark
+    } else {
+        ThemeMode::Light
+    };
+    Theme::change(mode, None, cx);
     Theme::update(cx, |theme| {
-        theme.colors.background = rgb(BG).into();
-        theme.colors.foreground = rgb(crate::theme::PALETTE.fg).into();
-        theme.colors.muted = rgb(CARD).into();
-        theme.colors.muted_foreground = rgb(MUTED).into();
-        theme.colors.border = rgb(BORDER).into();
-        theme.colors.input = rgb(BORDER).into();
-        theme.colors.ring = rgb(PURPLE).into();
-        theme.colors.button = rgb(CARD).into();
-        theme.colors.button_foreground = rgb(crate::theme::PALETTE.fg).into();
-        theme.colors.button_hover = rgb(crate::theme::PALETTE.hover).into();
-        theme.colors.button_active = rgb(crate::theme::PALETTE.active).into();
-        theme.colors.secondary = rgb(CARD).into();
-        theme.colors.secondary_foreground = rgb(crate::theme::PALETTE.fg).into();
-        theme.colors.secondary_hover = rgb(crate::theme::PALETTE.hover).into();
-        theme.colors.secondary_active = rgb(crate::theme::PALETTE.active).into();
-        theme.colors.button_secondary = rgb(CARD).into();
-        theme.colors.button_secondary_foreground = rgb(crate::theme::PALETTE.fg).into();
-        theme.colors.button_secondary_hover = rgb(crate::theme::PALETTE.hover).into();
-        theme.colors.button_secondary_active = rgb(crate::theme::PALETTE.active).into();
-        theme.colors.popover = rgb(CARD).into();
-        theme.colors.popover_foreground = rgb(crate::theme::PALETTE.fg).into();
-        theme.colors.accent = rgb(crate::theme::PALETTE.active).into();
-        theme.colors.accent_foreground = rgb(crate::theme::PALETTE.fg).into();
-        theme.colors.selection = rgb(crate::theme::PALETTE.active).into();
-        theme.colors.list = rgb(CARD).into();
-        theme.colors.list_hover = rgb(crate::theme::PALETTE.hover).into();
-        theme.colors.list_active = rgb(crate::theme::PALETTE.active).into();
-        theme.colors.list_active_border = rgb(PURPLE).into();
-        theme.colors.list_head = rgb(CARD).into();
-        theme.colors.list_even = rgb(CARD).into();
-        theme.colors.sidebar = rgb(crate::theme::PALETTE.sidebar).into();
-        theme.colors.sidebar_accent = rgb(crate::theme::PALETTE.active).into();
-        theme.colors.sidebar_border = rgb(BORDER).into();
-        theme.colors.primary = rgb(PURPLE).into();
+        if let Some((font, mono)) = fonts {
+            theme.font_family = font;
+            theme.mono_font_family = mono;
+        }
+        theme.colors.background = rgb(palette().bg).into();
+        theme.colors.foreground = rgb(palette().fg).into();
+        theme.colors.muted = rgb(palette().surface).into();
+        theme.colors.muted_foreground = rgb(palette().muted).into();
+        theme.colors.border = rgb(palette().border).into();
+        theme.colors.input = rgb(palette().border).into();
+        theme.colors.ring = rgb(palette().accent).into();
+        theme.colors.button = rgb(palette().surface).into();
+        theme.colors.button_foreground = rgb(palette().fg).into();
+        theme.colors.button_hover = rgb(palette().hover).into();
+        theme.colors.button_active = rgb(palette().active).into();
+        theme.colors.secondary = rgb(palette().surface).into();
+        theme.colors.secondary_foreground = rgb(palette().fg).into();
+        theme.colors.secondary_hover = rgb(palette().hover).into();
+        theme.colors.secondary_active = rgb(palette().active).into();
+        theme.colors.button_secondary = rgb(palette().surface).into();
+        theme.colors.button_secondary_foreground = rgb(palette().fg).into();
+        theme.colors.button_secondary_hover = rgb(palette().hover).into();
+        theme.colors.button_secondary_active = rgb(palette().active).into();
+        theme.colors.popover = rgb(palette().surface).into();
+        theme.colors.popover_foreground = rgb(palette().fg).into();
+        theme.colors.accent = rgb(palette().active).into();
+        theme.colors.accent_foreground = rgb(palette().fg).into();
+        theme.colors.selection = rgb(palette().active).into();
+        theme.colors.list = rgb(palette().surface).into();
+        theme.colors.list_hover = rgb(palette().hover).into();
+        theme.colors.list_active = rgb(palette().active).into();
+        theme.colors.list_active_border = rgb(palette().accent).into();
+        theme.colors.list_head = rgb(palette().surface).into();
+        theme.colors.list_even = rgb(palette().surface).into();
+        theme.colors.sidebar = rgb(palette().sidebar).into();
+        theme.colors.sidebar_accent = rgb(palette().active).into();
+        theme.colors.sidebar_border = rgb(palette().border).into();
+        theme.colors.primary = rgb(palette().accent).into();
     });
 }
 

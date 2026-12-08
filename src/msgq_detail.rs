@@ -1,5 +1,6 @@
+use crate::theme::palette;
 use crate::{
-    BORDER, CARD, GREEN, MUTED, ThreadsApp,
+    ThreadsApp,
     kernel_model::{MessageQueue, MessageQueueKey},
     model::{self, ChartSeries, Frame},
     time_series_chart::TimeSeriesChart,
@@ -48,7 +49,12 @@ fn field(title: &'static str, value: String) -> impl IntoElement {
         .flex()
         .flex_col()
         .gap_1()
-        .child(div().text_xs().text_color(rgb(MUTED)).child(title))
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(palette().muted))
+                .child(title),
+        )
         .child(crate::layout::note(title, value).text_sm())
 }
 
@@ -66,11 +72,11 @@ impl ThreadsApp {
             matches!((queue.used_msgs, queue.max_msgs), (Some(u), Some(n)) if n > 0 && u >= n)
         });
         let color = if full {
-            crate::theme::PALETTE.error
+            palette().error
         } else if waiters.is_some_and(|names| !names.is_empty()) {
-            crate::theme::PALETTE.warn
+            palette().warn
         } else {
-            GREEN
+            palette().ok
         };
         let (series, maximum) = depth_history(&history, current, key);
         let series = series.with_playhead(self.playback_time(cx));
@@ -89,10 +95,10 @@ impl ThreadsApp {
             .child(div().flex_shrink_0().text_lg().font_semibold().child("Message queue details"))
             .when(queue.is_none(), |el| el.child(
                 div().debug_selector(|| "msgq-absent".into()).p_2().flex_shrink_0().rounded_lg()
-                    .border_1().border_color(rgb(BORDER)).child(crate::layout::note("msgq-absent-note",
+                    .border_1().border_color(rgb(palette().border)).child(crate::layout::note("msgq-absent-note",
                         "This message queue is not present in the selected frame. Move to another frame or return to Kernel objects. Current values are not carried forward."))))
             .child(div().debug_selector(|| "msgq-summary".into()).flex().flex_wrap().flex_shrink_0()
-                .gap_3().p_3().rounded_lg().border_1().border_color(rgb(BORDER)).bg(rgb(CARD))
+                .gap_3().p_3().rounded_lg().border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface))
                 .child(field("Name", key.name.clone()))
                 .child(field("Address", format!("0x{:08x}", key.address)))
                 .child(field("Depth", count(queue.and_then(|q| q.used_msgs))))
@@ -104,19 +110,19 @@ impl ThreadsApp {
                         .accessibility_label("Queued messages relative to capacity").h(px(6.))))))
             .child(div().flex().flex_1().min_h_0().gap_3()
                 .child(div().debug_selector(|| "msgq-history".into()).flex_1().min_w_0().min_h_0()
-                    .p_3().rounded_lg().border_1().border_color(rgb(BORDER)).bg(rgb(CARD)).flex().flex_col().gap_2()
+                    .p_3().rounded_lg().border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface)).flex().flex_col().gap_2()
                     .child(div().flex().items_center().gap_2()
                         .child(div().text_sm().font_semibold().child("Queue depth"))
                         .child(crate::layout::info("msgq-info", "About message queue history",
                             "Recorded queue depth, not individual send/receive events. Operations between snapshots may leave no trace. Missing readings break the history line.")))
-                    .child(div().text_xs().text_color(rgb(MUTED)).child(scale))
+                    .child(div().text_xs().text_color(rgb(palette().muted)).child(scale))
                     .child(div().debug_selector(|| "msgq-depth-plot".into()).flex_1().min_h_0()
                         .child(TimeSeriesChart::count("msgq-depth", series, rgb(color).into(), maximum)))
-                    .child(div().text_xs().text_color(rgb(MUTED)).child(caption)))
+                    .child(div().text_xs().text_color(rgb(palette().muted)).child(caption)))
                 .child(div().debug_selector(|| "msgq-wait-queue".into()).w(px(200.)).flex_shrink_0().min_h_0()
-                    .p_3().rounded_lg().border_1().border_color(rgb(BORDER)).bg(rgb(CARD)).flex().flex_col().gap_2()
+                    .p_3().rounded_lg().border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface)).flex().flex_col().gap_2()
                     .child(div().text_sm().font_semibold().child("Waiting threads"))
-                    .child(div().text_xs().text_color(rgb(MUTED)).child(waiter_context(queue)))
+                    .child(div().text_xs().text_color(rgb(palette().muted)).child(waiter_context(queue)))
                     .child(crate::wait_queue::threads("msgq", waiters, crate::wait_queue::Layout::Vertical))))
     }
 }

@@ -1,5 +1,6 @@
 //! One visual vocabulary for thread wait queues in overviews and details.
-use crate::{MUTED, PURPLE};
+
+use crate::theme::palette;
 use gpui_kit::component::{Icon, scroll::ScrollableElement, tag::Tag};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
@@ -37,9 +38,9 @@ pub(super) fn threads(
                     .when(matches!(layout, Layout::Vertical), |el| el.w_full())
                     .child(
                         Tag::custom(
-                            rgb(crate::theme::PALETTE.tag_wait_bg).into(),
-                            rgb(PURPLE).into(),
-                            rgb(crate::theme::PALETTE.tag_wait_border).into(),
+                            rgb(palette().tag_wait_bg).into(),
+                            rgb(palette().accent).into(),
+                            rgb(palette().tag_wait_border).into(),
                         )
                         .min_w_0()
                         .max_w_full()
@@ -76,7 +77,7 @@ pub(super) fn threads(
                 div()
                     .debug_selector(move || selector.clone())
                     .text_sm()
-                    .text_color(rgb(MUTED))
+                    .text_color(rgb(palette().muted))
                     .child(message)
                     .into_any_element()
             })

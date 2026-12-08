@@ -1,4 +1,5 @@
 use crate::model::{ChartPoint, ChartSeries};
+use crate::theme::palette;
 use gpui_kit::component::{
     ActiveTheme, StyledExt,
     plot::{
@@ -251,7 +252,7 @@ impl Plot for TimeSeriesChart {
         if self.shade_unknown_counts {
             for mut band in self.unknown_bands(geometry) {
                 band.origin += bounds.origin;
-                window.paint_quad(fill(band, rgba(crate::theme::PALETTE.zoom_band_rgba)));
+                window.paint_quad(fill(band, rgba(palette().zoom_band_rgba)));
             }
         }
         for percent in [0., 50., 100.] {

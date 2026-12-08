@@ -1,9 +1,10 @@
+use crate::theme::palette;
 use crate::{
-    BORDER, CARD, MUTED, PURPLE, ThreadsApp,
+    ThreadsApp,
     kernel_model::WorkQueueKey,
     model::{self, ChartSeries, Frame},
     time_series_chart::TimeSeriesChart,
-    workq_activity::{self, ACTIVE, Activity, BACKLOG, Pressure},
+    workq_activity::{self, Activity, Pressure},
 };
 use gpui_kit::component::{
     Icon, Sizable, StyledExt, progress::Progress, scroll::ScrollableElement, tag::Tag,
@@ -53,7 +54,12 @@ fn field(title: &'static str, value: String) -> impl IntoElement {
         .flex()
         .flex_col()
         .gap_1()
-        .child(div().text_xs().text_color(rgb(MUTED)).child(title))
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(palette().muted))
+                .child(title),
+        )
         .child(crate::layout::note(title, value).text_sm())
 }
 
@@ -137,7 +143,7 @@ fn queue_panel(
                 div()
                     .debug_selector(|| "workq-pending-message".into())
                     .text_sm()
-                    .text_color(rgb(MUTED))
+                    .text_color(rgb(palette().muted))
                     .child(if names.is_none() {
                         "— · Unavailable"
                     } else {
@@ -156,7 +162,7 @@ fn queue_panel(
             div()
                 .text_xs()
                 .when(names.is_some_and(|n| !n.is_empty()), |el| {
-                    el.text_color(rgb(BACKLOG))
+                    el.text_color(rgb(palette().error))
                 })
                 .child(pending_label)
                 .into_any_element(),
@@ -206,8 +212,8 @@ fn queue_panel(
         .p_3()
         .rounded_lg()
         .border_1()
-        .border_color(rgb(BORDER))
-        .bg(rgb(CARD))
+        .border_color(rgb(palette().border))
+        .bg(rgb(palette().surface))
         .flex()
         .flex_col()
         .gap_3()
@@ -219,7 +225,7 @@ fn queue_panel(
                 .child(div().text_sm().font_semibold().child(title))
                 .when(!is_work, |el| {
                     el.child(
-                        div().text_xs().text_color(rgb(MUTED)).child(
+                        div().text_xs().text_color(rgb(palette().muted)).child(
                             names
                                 .map(|n| n.len().to_string())
                                 .unwrap_or_else(|| "—".into()),
@@ -256,7 +262,7 @@ fn queue_panel(
             el.child(
                 div()
                     .text_xs()
-                    .text_color(rgb(MUTED))
+                    .text_color(rgb(palette().muted))
                     .child("Partial list · additional pending items were not captured."),
             )
         })
@@ -288,40 +294,40 @@ impl ThreadsApp {
                 .child(crate::layout::info("workq-info", "About work queue measurements",
                     "Sampled state, not execution events or CPU utilization. Short jobs between polls can be missed. Busy estimates exclude unknown/not-started intervals. Cancelled and delayed item states are not captured.")))
             .child(div().debug_selector(|| "workq-summary".into()).flex().flex_wrap().flex_shrink_0()
-                .gap_3().p_3().rounded_lg().border_1().border_color(rgb(BORDER)).bg(rgb(CARD))
+                .gap_3().p_3().rounded_lg().border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface))
                 .child(field("Name", key.name.clone()))
                 .child(field("Address", format!("0x{:08x}", key.address)))
                 .child(field("Worker thread", queue.and_then(|q| q.thread_name.clone()).unwrap_or_else(|| "—".into())))
                 .child(field("Flags", flags_label(queue.and_then(|q| q.flags))))
-                .child(div().w_full().min_w_0().flex().gap_3().border_t_1().border_color(rgb(BORDER)).pt_2()
+                .child(div().w_full().min_w_0().flex().gap_3().border_t_1().border_color(rgb(palette().border)).pt_2()
                     .child(div().debug_selector(||"workq-current-state".into()).flex_1().min_w_0().flex().flex_col().gap_1()
-                        .child(div().text_xs().text_color(rgb(MUTED)).child("Current state"))
+                        .child(div().text_xs().text_color(rgb(palette().muted)).child("Current state"))
                         .child(div().debug_selector(move||format!("workq-pressure-{}",pressure.key()))
                             .when_some(pressure.color(),|el,c|el.text_color(rgb(c)))
                             .child(div().debug_selector(move||format!("workq-state-{}",state.label())).text_lg().font_semibold().child(state.label())))
                         .child(crate::layout::note("workq-state-note",format!("{} · not CPU usage",pressure.label()))))
                     .child(div().debug_selector(||"workq-observed-busy".into()).flex_1().min_w_0().flex().flex_col().gap_1()
-                        .child(div().text_xs().text_color(rgb(MUTED)).child("Observed busy · last 10s"))
+                        .child(div().text_xs().text_color(rgb(palette().muted)).child("Observed busy · last 10s"))
                         .child(div().flex().items_center().gap_2()
                             .child(div().debug_selector(||"workq-busy-value".into()).text_lg().font_semibold()
-                                .when(busy_percent.is_some_and(|p|p>0.),|el|el.text_color(rgb(ACTIVE)))
+                                .when(busy_percent.is_some_and(|p|p>0.),|el|el.text_color(rgb(palette().warn)))
                                 .child(model::percent(busy_percent)))
-                            .when_some(busy_percent,|el,p|el.child(div().flex_1().child(Progress::new("workq-busy-meter").small().value(p as f32).color(rgb(ACTIVE))))))
+                            .when_some(busy_percent,|el,p|el.child(div().flex_1().child(Progress::new("workq-busy-meter").small().value(p as f32).color(rgb(palette().warn))))))
                         .child(crate::layout::note("workq-busy-coverage",busy.description())))
                     .child(div().flex_1().min_w_0().flex().flex_col().gap_1()
-                        .child(div().text_xs().text_color(rgb(MUTED)).child("Pending"))
+                        .child(div().text_xs().text_color(rgb(palette().muted)).child("Pending"))
                         .child(div().text_lg().font_semibold()
-                            .when(pending.is_some_and(|p|!p.is_empty()),|el|el.text_color(rgb(BACKLOG)))
+                            .when(pending.is_some_and(|p|!p.is_empty()),|el|el.text_color(rgb(palette().error)))
                             .child(pending.map(|p|format!("{}{}",p.len(),if truncated {"+"}else{""})).unwrap_or_else(||"—".into())))
                         .child(crate::layout::note("workq-pending-note","Excludes the executing work item")))))
             .child(workq_activity::view(&self.workq_activity_states,key,workq_activity::History::new(&history,current,key),window,cx))
             .child(div().debug_selector(||"workq-lower-panels".into()).flex().flex_1().min_h_0().gap_3()
                 .child(weighted_panel(3.,div().debug_selector(|| "workq-history".into()).flex_1().min_w_0().min_h_0()
-                    .p_3().rounded_lg().border_1().border_color(rgb(BORDER)).bg(rgb(CARD)).flex().flex_col().gap_2()
+                    .p_3().rounded_lg().border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface)).flex().flex_col().gap_2()
                     .child(div().text_sm().font_semibold().child("Pending backlog"))
                     .child(crate::layout::note("workq-backlog-scale",format!("0–{maximum:.0} items · grey bands: Unknown count")))
                     .child(div().flex_1().min_h_0().child(
-                        TimeSeriesChart::count("workq-backlog", series, rgb(PURPLE).into(), maximum)
+                        TimeSeriesChart::count("workq-backlog", series, rgb(palette().accent).into(), maximum)
                             .without_dots().with_shaded_unknown_counts()))))
                 .child(weighted_panel(1.,queue_panel("workq-pending", "Items queue", pending, truncated,state==Activity::Processing,pressure)))
                 .child(weighted_panel(1.,queue_panel("workq-drain-waiters", "Drain waiters", waiters, false,false,pressure))))

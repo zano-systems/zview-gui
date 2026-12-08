@@ -1,6 +1,7 @@
 //! A byte-accurate, single-row heap map with an independent spatial viewport.
+use crate::theme::palette;
 use crate::{
-    BORDER, CARD, MUTED, PURPLE, layout,
+    layout,
     model::{HeapChunk, HeapKey},
     zoom_strip::{self, Navigation, label_origin},
 };
@@ -386,8 +387,8 @@ impl Plot for HeapStrip {
                     size(width, bounds.size.height),
                 );
                 let fraction = (mark.used / (mark.right - mark.left)).clamp(0., 1.) as f32;
-                let used = rgb(PURPLE);
-                let free = rgb(CARD);
+                let used = rgb(palette().accent);
+                let free = rgb(palette().surface);
                 let color = Rgba {
                     r: used.r * fraction + free.r * (1. - fraction),
                     g: used.g * fraction + free.g * (1. - fraction),
@@ -399,7 +400,7 @@ impl Plot for HeapStrip {
                     if width >= px(2.) {
                         window.paint_quad(fill(
                             Bounds::new(rect.origin, size(px(0.75), rect.size.height)),
-                            rgb(crate::theme::PALETTE.chart_edge),
+                            rgb(palette().chart_edge),
                         ));
                     }
                     let text: SharedString = compact_size(block.size).into();
@@ -413,9 +414,9 @@ impl Plot for HeapStrip {
                                 ..Default::default()
                             },
                             color: rgb(if block.used {
-                                crate::theme::PALETTE.on_accent
+                                palette().on_accent
                             } else {
-                                MUTED
+                                palette().muted
                             })
                             .into(),
                             background_color: None,
@@ -437,7 +438,7 @@ impl Plot for HeapStrip {
                     MapData::interval(block, self.viewport, bounds.size.width.as_f32() as f64);
                 let x = bounds.left() + px(left as f32);
                 let w = px((right - left) as f32);
-                let color = rgb(crate::theme::PALETTE.fg);
+                let color = rgb(palette().fg);
                 for rect in [
                     Bounds::new(point(x, bounds.top()), size(w, px(1.5))),
                     Bounds::new(point(x, bounds.bottom() - px(1.5)), size(w, px(1.5))),
@@ -529,7 +530,7 @@ pub(super) fn view(
         cx,
     );
     div().debug_selector(|| "heap-map".into()).flex().flex_col().flex_shrink_0().min_w_0().gap_1()
-        .p_3().rounded_lg().border_1().border_color(rgb(BORDER)).bg(rgb(CARD))
+        .p_3().rounded_lg().border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface))
         .child(div().flex().items_center().justify_between().gap_2()
             .child(div().flex().items_center().gap_3()
                 .child(div().debug_selector(|| "heap-map-heading".into())

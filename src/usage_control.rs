@@ -1,6 +1,7 @@
 //! Editable CPU/Load window; backend acknowledgement remains the applied value.
 use super::*;
 use crate::adapter_protocol::{Session, step_usage};
+use crate::theme::palette;
 use gpui_kit::component::input::{NumberInput, NumberInputEvent, StepAction};
 
 pub(super) struct UsageInput {
@@ -129,11 +130,11 @@ impl ThreadsApp {
             .tooltip(|window, cx| Tooltip::new(
                 "CPU and Load over 1–64 polls. Type an integer and press Enter or leave the field to apply. Buttons and arrow keys step through 8, 16, 32 and 64. Independent of chart zoom."
             ).build(window, cx))
-            .child(div().text_xs().text_color(rgb(MUTED)).child("CPU / Load"))
+            .child(div().text_xs().text_color(rgb(palette().muted)).child("CPU / Load"))
             .child(div().debug_selector(|| "cpu-averaging-input".into()).w(px(104.))
                 .child(NumberInput::new(&self.adapter.usage.state).small()
                     .disabled(!self.can_edit_usage())))
-            .child(div().text_xs().text_color(rgb(MUTED)).child("samples"))
+            .child(div().text_xs().text_color(rgb(palette().muted)).child("samples"))
             .into_any_element())
     }
 }

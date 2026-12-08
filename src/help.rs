@@ -1,6 +1,6 @@
 //! Help & shortcuts and About dialogs, plus the ZView GUI brand mark.
 
-use super::{BORDER, CARD, MUTED};
+use crate::theme::palette;
 use gpui_kit::component::link::Link;
 use gpui_kit::component::tab::{Tab, TabBar};
 use gpui_kit::component::tooltip::Tooltip;
@@ -21,29 +21,41 @@ pub(crate) struct Artwork {
     pub aspect: f32,
 }
 
-/* Official brand artwork, tidied from the designer's SVG exports. */
+/* Official brand artwork, tidied from the designer's SVG exports. Dark
+ * surfaces use the white/silver set, light surfaces the violet set. */
 /// The full-colour gradient "Z" mark.
 pub(crate) const MARK: Artwork = Artwork {
     name: "mark",
     svg: include_bytes!("../assets/brand/zview-mark.svg"),
     aspect: 47.9 / 51.6,
 };
-/// The silver "Z" mark for dark surfaces.
+/// The silver "Z" mark.
 pub(crate) const MARK_SILVER: Artwork = Artwork {
     name: "silver mark",
     svg: include_bytes!("../assets/brand/zview-mark-silver.svg"),
     aspect: 47.9 / 51.6,
 };
-/// The "Zview by zano" logotype with the silver Z on the right, in white.
+/// The "Zview by zano" logotype with the Z on the right: white text and
+/// silver Z, or violet text and gradient Z.
 pub(crate) const LOGO_WHITE: Artwork = Artwork {
     name: "white logo",
     svg: include_bytes!("../assets/brand/zview-logo-white.svg"),
     aspect: 756. / 230.,
 };
-/// The "Zview by zano" wordmark without the Z, in white.
+pub(crate) const LOGO_VIOLET: Artwork = Artwork {
+    name: "violet logo",
+    svg: include_bytes!("../assets/brand/zview-logo-violet.svg"),
+    aspect: 756. / 230.,
+};
+/// The "Zview by zano" wordmark without the Z, in white or violet.
 pub(crate) const WORDMARK_WHITE: Artwork = Artwork {
     name: "white wordmark",
     svg: include_bytes!("../assets/brand/zview-wordmark-white.svg"),
+    aspect: 543. / 198.,
+};
+pub(crate) const WORDMARK_VIOLET: Artwork = Artwork {
+    name: "violet wordmark",
+    svg: include_bytes!("../assets/brand/zview-wordmark-violet.svg"),
     aspect: 543. / 198.,
 };
 /// Zano Systems' logo tile: the brand PNG wrapped in an SVG so it is
@@ -54,13 +66,24 @@ pub(crate) const ZANO_LOGO: Artwork = Artwork {
     aspect: 1.,
 };
 #[cfg(test)]
-pub(crate) const ARTWORK: [&Artwork; 5] = [
+pub(crate) const ARTWORK: [&Artwork; 7] = [
     &MARK,
     &MARK_SILVER,
     &LOGO_WHITE,
+    &LOGO_VIOLET,
     &WORDMARK_WHITE,
+    &WORDMARK_VIOLET,
     &ZANO_LOGO,
 ];
+
+/// Pick the artwork variant that reads on the active appearance's surfaces.
+fn for_appearance(dark: &'static Artwork, light: &'static Artwork) -> &'static Artwork {
+    if crate::theme::appearance().is_dark() {
+        dark
+    } else {
+        light
+    }
+}
 
 /* gpui samples images bilinearly from a single mip level, so a raster much
  * larger than its on-screen size aliases (jagged edges) when scaled down.
@@ -120,9 +143,6 @@ fn brand_image(art: &'static Artwork, width: Pixels, height: Pixels) -> Img {
     .flex_shrink_0()
     .object_fit(ObjectFit::Contain)
 }
-
-// The "ZA" lettering in the Zano logo.
-const ZANO_ACCENT: u32 = 0x76f6f5;
 
 pub(crate) const ZANO_GITHUB: &str = "https://github.com/zano-systems";
 pub(crate) const ZANO_WEBSITE: &str = "https://zano.systems/";
@@ -263,19 +283,28 @@ pub(crate) fn mark(size: Pixels) -> Img {
     brand_image(&MARK, size, size)
 }
 
-/// The silver brand mark for the collapsed sidebar rail, in a `size` square.
+/// The collapsed sidebar rail mark (silver on dark, gradient on light), in a
+/// `size` square.
 pub(crate) fn rail_mark(size: Pixels) -> Img {
-    brand_image(&MARK_SILVER, size, size)
+    brand_image(for_appearance(&MARK_SILVER, &MARK), size, size)
 }
 
 /// The full logotype for the expanded sidebar, at the given width.
 pub(crate) fn logo(width: Pixels) -> Img {
-    brand_image(&LOGO_WHITE, width, width / LOGO_WHITE.aspect)
+    brand_image(
+        for_appearance(&LOGO_WHITE, &LOGO_VIOLET),
+        width,
+        width / LOGO_WHITE.aspect,
+    )
 }
 
 /// The Z-less wordmark for the About lockup, at the given width.
 fn wordmark(width: Pixels) -> Img {
-    brand_image(&WORDMARK_WHITE, width, width / WORDMARK_WHITE.aspect)
+    brand_image(
+        for_appearance(&WORDMARK_WHITE, &WORDMARK_VIOLET),
+        width,
+        width / WORDMARK_WHITE.aspect,
+    )
 }
 
 /// The Zano Systems logo tile.
@@ -305,7 +334,7 @@ pub(crate) fn sidebar_backing(
         .gap_2()
         .py_2()
         .text_xs()
-        .text_color(rgb(MUTED))
+        .text_color(rgb(palette().muted))
         .when(collapsed, |el| {
             el.justify_center()
                 .rounded_sm()
@@ -313,11 +342,11 @@ pub(crate) fn sidebar_backing(
                 .border_color(rgba(0))
         })
         .when(!collapsed, |el| {
-            el.px_4().border_b_1().border_color(rgb(BORDER))
+            el.px_4().border_b_1().border_color(rgb(palette().border))
         })
         .cursor_pointer()
-        .hover(|style| style.bg(rgb(CARD)))
-        .focus_visible(|style| style.border_color(rgb(super::PURPLE)))
+        .hover(|style| style.bg(rgb(palette().surface)))
+        .focus_visible(|style| style.border_color(rgb(palette().accent)))
         .on_mouse_down(MouseButton::Left, move |_, window, cx| {
             focus.focus(window, cx)
         })
@@ -335,7 +364,7 @@ pub(crate) fn sidebar_backing(
         .child(zano_logo(px(if collapsed { 24. } else { 20. })))
         .when(!collapsed, |el| {
             el.child("Backed by")
-                .child(div().text_color(rgb(ZANO_ACCENT)).child("Zano"))
+                .child(div().text_color(rgb(palette().zano)).child("Zano"))
         })
         .child(
             div()
@@ -405,8 +434,8 @@ fn keycap(key: &'static str) -> Div {
         .justify_center()
         .rounded_sm()
         .border_1()
-        .border_color(rgb(BORDER))
-        .bg(rgb(CARD))
+        .border_color(rgb(palette().border))
+        .bg(rgb(palette().surface))
         .text_xs()
         .font_family("JetBrains Mono")
         .map(|el| match key {
@@ -422,7 +451,7 @@ fn section_title(title: &'static str) -> Div {
     div()
         .text_xs()
         .font_semibold()
-        .text_color(rgb(MUTED))
+        .text_color(rgb(palette().muted))
         .child(title.to_uppercase())
 }
 
@@ -527,7 +556,7 @@ fn link_row(
         .items_center()
         .gap_2()
         .text_sm()
-        .child(Icon::new(icon).text_color(rgb(MUTED)))
+        .child(Icon::new(icon).text_color(rgb(palette().muted)))
         .child(Link::new(id).href(href).child(label))
 }
 
@@ -550,10 +579,13 @@ pub(crate) fn open_about(window: &mut Window, cx: &mut App) {
                         .child(mark(px(64.)).debug_selector(|| "about-brand-mark".into()))
                         .child(wordmark(px(150.)).debug_selector(|| "about-brand-wordmark".into()))
                         .child(
-                            div().text_sm().text_color(rgb(MUTED)).child(format!(
-                                "ZView GUI · Version {}",
-                                env!("CARGO_PKG_VERSION")
-                            )),
+                            div()
+                                .text_sm()
+                                .text_color(rgb(palette().muted))
+                                .child(format!(
+                                    "ZView GUI · Version {}",
+                                    env!("CARGO_PKG_VERSION")
+                                )),
                         ),
                 )
                 .child(div().text_sm().child(
@@ -567,8 +599,8 @@ pub(crate) fn open_about(window: &mut Window, cx: &mut App) {
                         .p_3()
                         .rounded_md()
                         .border_1()
-                        .border_color(rgb(BORDER))
-                        .bg(rgb(CARD))
+                        .border_color(rgb(palette().border))
+                        .bg(rgb(palette().surface))
                         .child(section_title("Backed by"))
                         .child(
                             div()
@@ -583,7 +615,7 @@ pub(crate) fn open_about(window: &mut Window, cx: &mut App) {
                                         .gap_0p5()
                                         .child(div().font_semibold().child("Zano Systems"))
                                         .child(
-                                            div().text_sm().text_color(rgb(MUTED)).child(
+                                            div().text_sm().text_color(rgb(palette().muted)).child(
                                                 "Zephyr® expertise. Built into your product.",
                                             ),
                                         ),
@@ -623,7 +655,7 @@ pub(crate) fn open_about(window: &mut Window, cx: &mut App) {
                 .child(
                     div()
                         .text_xs()
-                        .text_color(rgb(MUTED))
+                        .text_color(rgb(palette().muted))
                         .child("Apache License 2.0."),
                 ),
         )

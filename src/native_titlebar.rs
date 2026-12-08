@@ -1,6 +1,7 @@
 //! Native window chrome. Browser composition remains in `lib.rs`.
 use super::*;
 use crate::header::HEIGHT;
+use crate::theme::palette;
 use gpui_kit::component::TitleBar;
 
 // Match Kit's native control inset, but keep it outside sidebar sizing.
@@ -25,8 +26,8 @@ impl ThreadsApp {
             .h(HEIGHT)
             // The leading section reserves the same OS-control inset in both states.
             .pl_0()
-            .bg(rgb(CARD))
-            .border_color(rgb(BORDER))
+            .bg(rgb(palette().surface))
+            .border_color(rgb(palette().border))
             .on_close_window(cx.listener(|this, _, _, cx| this.close_native(cx)))
             .child(self.header_content(WINDOW_CONTROLS_INSET, cx))
     }

@@ -1,6 +1,7 @@
 //! Shared navigation and chrome for strips over different coordinate systems.
 //! Heap offsets remain integers; time views retain their original floating timestamps.
-use crate::PURPLE;
+
+use crate::theme::palette;
 use gpui_kit::component::{
     Disableable, IconName, Sizable,
     button::{Button, ButtonVariants},
@@ -178,14 +179,14 @@ pub(super) fn minimap<S: State>(
         .flex_shrink_0()
         .min_w_0()
         .border_1()
-        .border_color(rgb(crate::theme::PALETTE.chart_edge))
+        .border_color(rgb(palette().chart_edge))
         .focusable()
         .tab_stop(true)
         .aria_label(format!(
             "{name} overview. Click or drag to pan; arrow keys, Home and End move the viewport."
         ))
         .cursor_pointer()
-        .focus_visible(|s| s.border_color(rgb(PURPLE)))
+        .focus_visible(|s| s.border_color(rgb(palette().accent)))
         .on_mouse_down(MouseButton::Left, {
             let state = state.clone();
             move |event, _, cx| {
@@ -241,7 +242,7 @@ pub(super) fn minimap<S: State>(
                         for (a, b) in [(rect.left(), left), (right, rect.right())] {
                             window.paint_quad(fill(
                                 Bounds::new(point(a, rect.top()), size(b - a, rect.size.height)),
-                                rgba(crate::theme::PALETTE.zoom_shade_rgba),
+                                rgba(palette().zoom_shade_rgba),
                             ));
                         }
                         for edge in [
@@ -256,7 +257,7 @@ pub(super) fn minimap<S: State>(
                                 size(px(1.), rect.size.height),
                             ),
                         ] {
-                            window.paint_quad(fill(edge, rgb(crate::theme::PALETTE.fg)));
+                            window.paint_quad(fill(edge, rgb(palette().fg)));
                         }
                     },
                 )
@@ -300,11 +301,11 @@ pub(super) fn surface<S: State>(
         .h(px(42.))
         .min_w_0()
         .border_1()
-        .border_color(rgb(crate::theme::PALETTE.chart_edge))
+        .border_color(rgb(palette().chart_edge))
         .focusable()
         .tab_stop(true)
         .cursor_pointer()
-        .focus_visible(|s| s.border_color(rgb(PURPLE)))
+        .focus_visible(|s| s.border_color(rgb(palette().accent)))
         .on_scroll_wheel({
             let state = state.clone();
             move |event, window, cx| {

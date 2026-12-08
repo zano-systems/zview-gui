@@ -1,5 +1,6 @@
 //! Small shared layout primitives for bounded, independently scrollable screens.
-use crate::{GREEN, MUTED};
+
+use crate::theme::palette;
 use gpui_kit::component::shimmer::ShimmerText;
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::FluentBuilder;
@@ -137,14 +138,14 @@ impl Render for InfoState {
             .items_center()
             .justify_center()
             .rounded_md()
-            .text_color(rgb(MUTED))
+            .text_color(rgb(palette().muted))
             .border_1()
             .border_color(gpui_kit::transparent_black())
-            .focus_visible(|style| style.border_color(rgb(crate::PURPLE)))
+            .focus_visible(|style| style.border_color(rgb(palette().accent)))
             .when(self.tag.is_some(), |el| {
                 el.role(Role::Button)
                     .cursor_pointer()
-                    .hover(|style| style.bg(rgb(crate::CARD)))
+                    .hover(|style| style.bg(rgb(palette().surface)))
                     .on_click(cx.listener(|this, _, window, cx| {
                         this.dismissed = false;
                         this.focus.focus(window, cx);
@@ -168,16 +169,21 @@ impl Render for InfoState {
             .child(if let Some((name, available)) = &self.tag {
                 gpui_kit::component::tag::Tag::custom(
                     rgb(if *available {
-                        crate::theme::PALETTE.tag_available_bg
+                        palette().tag_available_bg
                     } else {
-                        crate::CARD
+                        palette().surface
                     })
                     .into(),
-                    rgb(if *available { GREEN } else { MUTED }).into(),
                     rgb(if *available {
-                        crate::theme::PALETTE.tag_available_border
+                        palette().ok
                     } else {
-                        crate::BORDER
+                        palette().muted
+                    })
+                    .into(),
+                    rgb(if *available {
+                        palette().tag_available_border
+                    } else {
+                        palette().border
                     })
                     .into(),
                 )
@@ -244,7 +250,7 @@ fn note_element(
         ShimmerText::new(text.clone())
             .id(id.clone())
             .duration(std::time::Duration::from_secs(3))
-            .highlight_color(rgb(GREEN))
+            .highlight_color(rgb(palette().ok))
             .into_any_element()
     } else {
         text.clone().into_any_element()
@@ -255,7 +261,7 @@ fn note_element(
         .min_w_0()
         .flex_shrink_0()
         .text_xs()
-        .text_color(rgb(MUTED))
+        .text_color(rgb(palette().muted))
         .when(wrap, |el| el.whitespace_normal())
         .when(!wrap, |el| el.truncate())
         .when(tooltip, |el| {

@@ -5,6 +5,7 @@ use crate::adapter_protocol::{
     BuildContext, Connection, Mode, SessionAction, SessionIndicator, Source, session_labels,
 };
 use crate::session_settings::AdvancedValues;
+use crate::theme::palette;
 use gpui_kit::component::collapsible::Collapsible;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::spinner::Spinner;
@@ -211,7 +212,12 @@ fn field(label: &'static str, input: &Entity<InputState>) -> impl IntoElement {
         .flex_col()
         .gap_1()
         .min_w_0()
-        .child(div().text_xs().text_color(rgb(MUTED)).child(label))
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(palette().muted))
+                .child(label),
+        )
         .child(Input::new(input).aria_label(label))
 }
 
@@ -233,7 +239,7 @@ fn provenance_note(context: &BuildContext) -> impl IntoElement {
         .id("resolved-provenance")
         .debug_selector(|| "resolved-provenance".into())
         .text_xs()
-        .text_color(rgb(MUTED))
+        .text_color(rgb(palette().muted))
         .min_w_0()
         .truncate()
         .child(format!(
@@ -269,10 +275,10 @@ impl ThreadsApp {
                     .aria_label("Session controls")
                     .w_full()
                     .min_w_0()
-                    .bg(rgb(crate::BG))
+                    .bg(rgb(palette().bg))
                     .border_1()
-                    .border_color(rgb(crate::BG))
-                    .focus_visible(|style| style.border_color(rgb(PURPLE)))
+                    .border_color(rgb(palette().bg))
+                    .focus_visible(|style| style.border_color(rgb(palette().accent)))
                     .py_2()
                     .px_2()
                     .flex()
@@ -308,9 +314,9 @@ impl ThreadsApp {
                 .justify_center()
                 .rounded_md()
                 .border_1()
-                .border_color(rgb(BORDER))
-                .hover(|style| style.bg(rgb(CARD)))
-                .focus_visible(|style| style.border_color(rgb(PURPLE)))
+                .border_color(rgb(palette().border))
+                .hover(|style| style.bg(rgb(palette().surface)))
+                .focus_visible(|style| style.border_color(rgb(palette().accent)))
                 .cursor_pointer()
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.reveal_session_controls(window, cx);
@@ -333,13 +339,11 @@ impl ThreadsApp {
                         SessionIndicator::Idle => assets::IconName::CircleDashed,
                     })
                     .text_color(rgb(match indicator {
-                        SessionIndicator::Healthy => GREEN,
-                        SessionIndicator::Busy => BLUE,
-                        SessionIndicator::Waiting | SessionIndicator::Warning => {
-                            crate::theme::PALETTE.warn
-                        }
-                        SessionIndicator::Failed => crate::theme::PALETTE.error,
-                        SessionIndicator::Idle => MUTED,
+                        SessionIndicator::Healthy => palette().ok,
+                        SessionIndicator::Busy => palette().info,
+                        SessionIndicator::Waiting | SessionIndicator::Warning => palette().warn,
+                        SessionIndicator::Failed => palette().error,
+                        SessionIndicator::Idle => palette().muted,
                     })),
                 )
                 .child(
@@ -388,26 +392,26 @@ impl ThreadsApp {
             SessionIndicator::Busy => Spinner::new()
                 .icon(assets::IconName::LoaderCircle)
                 .small()
-                .color(rgb(BLUE).into())
+                .color(rgb(palette().info).into())
                 .into_any_element(),
             SessionIndicator::Healthy => div()
                 .size_2p5()
                 .rounded_full()
-                .bg(rgb(GREEN))
+                .bg(rgb(palette().ok))
                 .into_any_element(),
             SessionIndicator::Waiting | SessionIndicator::Warning => {
                 Icon::new(assets::IconName::CircleAlert)
                     .small()
-                    .text_color(rgb(crate::theme::PALETTE.warn))
+                    .text_color(rgb(palette().warn))
                     .into_any_element()
             }
             SessionIndicator::Failed => Icon::new(assets::IconName::CircleAlert)
                 .small()
-                .text_color(rgb(crate::theme::PALETTE.error))
+                .text_color(rgb(palette().error))
                 .into_any_element(),
             SessionIndicator::Idle => Icon::new(assets::IconName::CircleDashed)
                 .small()
-                .text_color(rgb(MUTED))
+                .text_color(rgb(palette().muted))
                 .into_any_element(),
         };
         let action = state.primary_action();
@@ -432,8 +436,8 @@ impl ThreadsApp {
                 .when(self.collapsed, |el| {
                     el.rounded_md()
                         .border_1()
-                        .border_color(rgb(BORDER))
-                        .bg(rgb(CARD))
+                        .border_color(rgb(palette().border))
+                        .bg(rgb(palette().surface))
                 })
                 .flex()
                 .flex_col()
@@ -559,20 +563,20 @@ impl ThreadsApp {
                             "session-waiting-detail",
                             "Waiting for new live measurements. Previously received values may be out of date.",
                             false,
-                        ).w_full().text_color(rgb(crate::theme::PALETTE.warn)),
+                        ).w_full().text_color(rgb(palette().warn)),
                     )
                 })
                 .when(indicator == SessionIndicator::Warning, |el| {
                     el.when_some(state.session.as_ref().and_then(|s| s.last_notice.clone()), |el, notice| {
                         el.child(
                             layout::wrapped_note("session-read-warning", notice, false)
-                                .w_full().text_color(rgb(crate::theme::PALETTE.warn)),
+                                .w_full().text_color(rgb(palette().warn)),
                         )
                     })
                 })
                 .when_some(state.session.as_ref().and_then(|s| s.error.clone()), |el, error| {
                     el.child(div().debug_selector(|| "session-panel-error".into())
-                        .text_xs().text_color(rgb(crate::theme::PALETTE.error)).whitespace_normal().child(error))
+                        .text_xs().text_color(rgb(palette().error)).whitespace_normal().child(error))
                 })
                 .when(state.is_live(), |el| el.child(self.session_history()))
                 .into_any_element(),
@@ -606,7 +610,7 @@ impl ThreadsApp {
                             .flex()
                             .items_center()
                             .gap_1()
-                            .text_color(rgb(MUTED))
+                            .text_color(rgb(palette().muted))
                             .child("History cache")
                             .child(layout::info(
                                 "session-history-info",
@@ -617,14 +621,14 @@ impl ThreadsApp {
                     .child(
                         div()
                             .text_size(px(11.))
-                            .text_color(rgb(MUTED))
+                            .text_color(rgb(palette().muted))
                             .child(history.retention_label()),
                     ),
             )
             .child(
                 gpui_kit::component::progress::Progress::new("session-history-progress")
                     .value(percent)
-                    .color(rgb(MUTED))
+                    .color(rgb(palette().muted))
                     .accessibility_label(format!(
                         "Estimated current-view history memory: {}",
                         history.memory_label()
@@ -634,14 +638,14 @@ impl ThreadsApp {
             .child(
                 div()
                     .text_size(px(11.))
-                    .text_color(rgb(MUTED))
+                    .text_color(rgb(palette().muted))
                     .child(history.memory_label()),
             )
             .when(history.limited(), |el| {
                 el.child(
                     div()
                         .debug_selector(|| "session-history-warning".into())
-                        .text_color(rgb(crate::theme::PALETTE.warn))
+                        .text_color(rgb(palette().warn))
                         .child("Memory limit shortened history"),
                 )
             })
@@ -891,7 +895,7 @@ impl ThreadsApp {
         Collapsible::new()
             .open(draft.advanced)
             .border_1()
-            .border_color(rgb(BORDER))
+            .border_color(rgb(palette().border))
             .rounded_lg()
             .min_w_0()
             .child(
@@ -938,7 +942,7 @@ impl ThreadsApp {
                         div()
                             .debug_selector(|| "refresh-settings-help".into())
                             .text_xs()
-                            .text_color(rgb(MUTED))
+                            .text_color(rgb(palette().muted))
                             .child("Replaces advanced values with settings detected from the build directory. If detection fails, your values are kept."),
                     ),
             )

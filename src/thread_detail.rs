@@ -1,4 +1,5 @@
-use crate::{BLUE, BORDER, CARD, GREEN, MUTED, PURPLE, ThreadsApp, bytes, model, percent};
+use crate::theme::palette;
+use crate::{ThreadsApp, bytes, model, percent};
 use gpui_kit::component::{Sizable, StyledExt, button::Button, progress::Progress};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
@@ -16,9 +17,9 @@ impl ThreadsApp {
         let runtime = thread.and_then(|t| t.runtime.as_ref());
         let watermark = runtime.and_then(|r| r.stack_watermark_percent);
         let stack_color = if watermark.is_some_and(|v| v >= 70.) {
-            crate::theme::PALETTE.warn
+            palette().warn
         } else {
-            GREEN
+            palette().ok
         };
         div()
             .id("thread-detail")
@@ -34,13 +35,13 @@ impl ThreadsApp {
                             .on_click(cx.listener(|this, _, window, cx| this.show_overview(window, cx)))))),
             )
             .when(thread.is_none(), |el| el.child(
-                div().flex_shrink_0().p_2().rounded_lg().border_1().border_color(rgb(BORDER)).child(crate::layout::note("thread-absent",
+                div().flex_shrink_0().p_2().rounded_lg().border_1().border_color(rgb(palette().border)).child(crate::layout::note("thread-absent",
                     "This thread is not present in the selected frame. Move to another frame or return to Overview. Values are not carried forward from an earlier frame.",
                 )),
             ))
             .child(
                 div().debug_selector(|| "thread-summary".into()).flex().flex_wrap().flex_shrink_0()
-                    .gap_3().p_3().rounded_lg().border_1().border_color(rgb(BORDER)).bg(rgb(CARD))
+                    .gap_3().p_3().rounded_lg().border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface))
                     .child(field("Thread", key.name.clone()).min_w(px(140.)))
                     .child(field("CPU %", percent(runtime.and_then(|r| r.cpu_normalized))))
                     .child(field("Load %", percent(runtime.and_then(|r| r.cpu))))
@@ -69,7 +70,7 @@ impl ThreadsApp {
                     .child(Self::chart_card(
                         "thread-cpu", "CPU %",
                         runtime.and_then(|r| r.cpu_normalized),
-                        "Thread cycles / total cycles".into(), PURPLE,
+                        "Thread cycles / total cycles".into(), palette().accent,
                         model::chart_series(&history, current, |frame| {
                             key.in_frame(frame)?.runtime.as_ref()?.cpu_normalized
                         }).with_playhead(self.playback_time(cx)), None,
@@ -77,7 +78,7 @@ impl ThreadsApp {
                     .child(Self::chart_card(
                         "thread-load", "LOAD %",
                         runtime.and_then(|r| r.cpu),
-                        "Thread cycles / non-idle cycles".into(), BLUE,
+                        "Thread cycles / non-idle cycles".into(), palette().info,
                         model::chart_series(&history, current, |frame| {
                             key.in_frame(frame)?.runtime.as_ref()?.cpu
                         }).with_playhead(self.playback_time(cx)), None,
@@ -87,7 +88,7 @@ impl ThreadsApp {
 }
 
 fn label(text: &'static str) -> impl IntoElement {
-    div().text_xs().text_color(rgb(MUTED)).child(text)
+    div().text_xs().text_color(rgb(palette().muted)).child(text)
 }
 
 fn field(title: &'static str, value: String) -> impl IntoElement + Styled {
@@ -107,8 +108,8 @@ fn info_card(title: &'static str, value: String) -> impl IntoElement + Styled + 
         .p_3()
         .rounded_lg()
         .border_1()
-        .border_color(rgb(BORDER))
-        .bg(rgb(CARD))
+        .border_color(rgb(palette().border))
+        .bg(rgb(palette().surface))
         .flex()
         .flex_col()
         .gap_1()

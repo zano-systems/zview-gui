@@ -77,6 +77,9 @@ pub struct Palette {
     pub tag_backlog_border: u32,
     /// Tag fill for an idle work queue.
     pub tag_idle_bg: u32,
+    /// Zano attribution accent (the logo's "ZA" turquoise, or a darker
+    /// shade where turquoise text would be unreadable).
+    pub zano: u32,
 }
 
 /* Brand scale from the official ZView SVGs (hue ~257°): primary violet
@@ -123,10 +126,110 @@ pub const DARK: Palette = Palette {
     tag_backlog_bg: 0x42263f,
     tag_backlog_border: 0x85505e,
     tag_idle_bg: 0x262046,
+    zano: 0x76f6f5,
 };
 
+/// Light appearance on the brand's light neutral, with the primary violet as
+/// accent and darker status shades so text keeps WCAG AA contrast.
+pub const LIGHT: Palette = Palette {
+    bg: 0xf1f2f2,
+    surface: 0xffffff,
+    surface_raised: 0xf4f1fd,
+    sidebar: 0xf7f7f9,
+    border: 0xdcd8e8,
+    chart_edge: 0xa99fd0,
+    fg: 0x1b1530,
+    muted: 0x5a546e,
+    fg_disabled: 0xa9a4bb,
+    on_accent: 0xffffff,
+    accent: 0x693bdd,
+    hover: 0xece8f7,
+    active: 0xe6defc,
+    table_head: 0xf3f1f8,
+    row_selected: 0xe6defc,
+    row_even: 0xf8f7fb,
+    ok: 0x0f6d4b,
+    warn: 0x8a5a00,
+    error: 0xb8303f,
+    error_bg: 0xfbe6ea,
+    info: 0x1f5fb0,
+    series_cpu: 0x693bdd,
+    series_stack: 0x0e9897,
+    series_heap: 0x5b8a0c,
+    step_fill_negative: 0xf7d6dc,
+    step_fill_positive: 0xe3d9fb,
+    zoom_shade_rgba: 0x1b153024,
+    zoom_band_rgba: 0x693bdd1f,
+    tag_available_bg: 0xdff3ea,
+    tag_available_border: 0x8fcdb2,
+    tag_wait_bg: 0xebe5fb,
+    tag_wait_border: 0xb9a8ef,
+    tag_active_bg: 0xfaf0dc,
+    tag_active_border: 0xdcb871,
+    tag_backlog_bg: 0xfbe4e8,
+    tag_backlog_border: 0xe39aa6,
+    tag_idle_bg: 0xefedf5,
+    zano: 0x07696a,
+};
+
+/// Which palette the UI renders with. It follows the window's OS (native) or
+/// `prefers-color-scheme` (browser) appearance.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Appearance {
+    #[default]
+    Dark,
+    Light,
+}
+
+impl Appearance {
+    /// The palette for this appearance.
+    pub fn palette(self) -> &'static Palette {
+        match self {
+            Self::Dark => &DARK,
+            Self::Light => &LIGHT,
+        }
+    }
+
+    pub fn is_dark(self) -> bool {
+        self == Self::Dark
+    }
+}
+
+impl From<gpui_kit::WindowAppearance> for Appearance {
+    fn from(appearance: gpui_kit::WindowAppearance) -> Self {
+        match appearance {
+            gpui_kit::WindowAppearance::Light | gpui_kit::WindowAppearance::VibrantLight => {
+                Self::Light
+            }
+            gpui_kit::WindowAppearance::Dark | gpui_kit::WindowAppearance::VibrantDark => {
+                Self::Dark
+            }
+        }
+    }
+}
+
+/* The UI renders on one thread per process (and each test on its own
+ * thread), so the active appearance is thread-local rather than threaded
+ * through every render helper. */
+thread_local! {
+    static ACTIVE: std::cell::Cell<Appearance> = const { std::cell::Cell::new(Appearance::Dark) };
+}
+
+/// The active appearance.
+pub fn appearance() -> Appearance {
+    ACTIVE.with(std::cell::Cell::get)
+}
+
+/// Switch the active appearance; callers must re-apply the toolkit theme
+/// (`apply_theme`) and redraw.
+pub fn set_appearance(appearance: Appearance) {
+    ACTIVE.with(|active| active.set(appearance));
+}
+
 /// The palette every view renders with.
-pub const PALETTE: &Palette = &DARK;
+pub fn palette() -> &'static Palette {
+    appearance().palette()
+}
 
 #[cfg(test)]
 mod tests {
@@ -151,45 +254,78 @@ mod tests {
     }
 
     #[test]
-    fn dark_text_roles_meet_wcag_aa_on_every_base_surface() {
-        let p = DARK;
-        for background in [
-            p.bg,
-            p.sidebar,
-            p.surface,
-            p.surface_raised,
-            p.table_head,
-            p.row_selected,
-            p.row_even,
-            p.hover,
-            p.error_bg,
-        ] {
-            for (role, text) in [
-                ("fg", p.fg),
-                ("muted", p.muted),
-                ("accent", p.accent),
-                ("ok", p.ok),
-                ("warn", p.warn),
-                ("error", p.error),
-                ("info", p.info),
+    fn text_roles_meet_wcag_aa_on_every_base_surface() {
+        for p in [DARK, LIGHT] {
+            for background in [
+                p.bg,
+                p.sidebar,
+                p.surface,
+                p.surface_raised,
+                p.table_head,
+                p.row_selected,
+                p.row_even,
+                p.hover,
+                p.error_bg,
             ] {
-                let ratio = contrast(text, background);
-                assert!(
-                    ratio >= 4.5,
-                    "{role} {text:06x} on {background:06x} is {ratio:.2}"
-                );
+                for (role, text) in [
+                    ("fg", p.fg),
+                    ("muted", p.muted),
+                    ("accent", p.accent),
+                    ("ok", p.ok),
+                    ("warn", p.warn),
+                    ("error", p.error),
+                    ("info", p.info),
+                ] {
+                    let ratio = contrast(text, background);
+                    assert!(
+                        ratio >= 4.5,
+                        "{role} {text:06x} on {background:06x} is {ratio:.2}"
+                    );
+                }
+            }
+            assert!(contrast(p.on_accent, p.accent) >= 4.5);
+            for background in [p.sidebar, p.surface, p.hover] {
+                assert!(contrast(p.zano, background) >= 4.5);
             }
         }
-        assert!(contrast(p.on_accent, p.accent) >= 4.5);
     }
 
     #[test]
-    fn dark_chart_series_stand_out_from_the_surface() {
-        let p = DARK;
-        for series in [p.series_cpu, p.series_stack, p.series_heap] {
-            assert!(contrast(series, p.surface) >= 3.);
+    fn chart_series_stand_out_from_the_surface() {
+        for p in [DARK, LIGHT] {
+            for series in [p.series_cpu, p.series_stack, p.series_heap] {
+                assert!(contrast(series, p.surface) >= 3.);
+            }
+            assert_ne!(p.series_cpu, p.series_stack);
+            assert_ne!(p.series_stack, p.series_heap);
         }
-        assert_ne!(p.series_cpu, p.series_stack);
-        assert_ne!(p.series_stack, p.series_heap);
+    }
+
+    #[test]
+    fn browser_loading_screen_matches_both_palettes() {
+        let html = include_str!("../web/index.html");
+        for (scheme, p) in [("dark", DARK), ("light", LIGHT)] {
+            for (name, color) in [("bg", p.bg), ("fg", p.fg), ("surface", p.surface)] {
+                let declaration = format!("--{name}: #{color:06x};");
+                assert!(html.contains(&declaration), "{scheme} {declaration}");
+            }
+        }
+    }
+
+    #[test]
+    fn appearance_selects_the_matching_palette() {
+        assert_eq!(appearance(), Appearance::Dark);
+        set_appearance(Appearance::Light);
+        assert_eq!(palette(), &LIGHT);
+        set_appearance(Appearance::Dark);
+        assert_eq!(palette(), &DARK);
+        assert_eq!(
+            Appearance::from(gpui_kit::WindowAppearance::VibrantLight),
+            Appearance::Light
+        );
+        assert_eq!(
+            Appearance::from(gpui_kit::WindowAppearance::VibrantDark),
+            Appearance::Dark
+        );
     }
 }
