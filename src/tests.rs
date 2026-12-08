@@ -1829,26 +1829,29 @@ fn sidebar_brand_stays_centered_and_contained(cx: &mut TestAppContext) {
             cx.update(|window, cx| window.draw(cx).clear(cx));
             let header = cx.debug_bounds("sidebar-brand-header").unwrap();
             let row = cx.debug_bounds("sidebar-brand-row").unwrap();
-            let mark = cx.debug_bounds("sidebar-brand-mark").unwrap();
-            assert_eq!(mark.size.width, px(if collapsed { 28. } else { 36. }));
-            assert_eq!(mark.size.height, mark.size.width);
-            assert!(mark.left() >= header.left() && mark.right() <= header.right());
-            assert!(mark.top() >= header.top() && mark.bottom() <= header.bottom());
-            let group_right = if collapsed {
-                assert!(cx.debug_bounds("sidebar-brand-text").is_none());
-                mark.right()
+            let brand = if collapsed {
+                assert!(cx.debug_bounds("sidebar-brand-logo").is_none());
+                assert!(cx.debug_bounds("sidebar-brand-subtitle").is_none());
+                let mark = cx.debug_bounds("sidebar-brand-mark").unwrap();
+                assert_eq!(mark.size.width, px(28.));
+                assert_eq!(mark.size.height, mark.size.width);
+                mark
             } else {
-                let text = cx.debug_bounds("sidebar-brand-text").unwrap();
+                assert!(cx.debug_bounds("sidebar-brand-mark").is_none());
+                let logo = cx.debug_bounds("sidebar-brand-logo").unwrap();
                 let subtitle = cx.debug_bounds("sidebar-brand-subtitle").unwrap();
-                assert!(text.left() >= mark.right() + px(8.));
-                assert!(text.right() <= header.right());
-                assert!(subtitle.left() >= text.left() && subtitle.right() <= text.right());
-                assert!((text.center().y - mark.center().y).abs() <= px(1.));
-                text.right()
+                assert_eq!(logo.size.width, px(super::SIDEBAR_LOGO_WIDTH));
+                let height = super::SIDEBAR_LOGO_WIDTH / super::help::LOGO_WHITE.aspect;
+                assert!((logo.size.height - px(height)).abs() <= px(0.5));
+                assert!(subtitle.top() >= logo.bottom());
+                assert!(subtitle.left() >= header.left() && subtitle.right() <= header.right());
+                assert!(subtitle.bottom() <= header.bottom());
+                assert!((subtitle.center().x - logo.center().x).abs() <= px(1.));
+                logo
             };
-            let left_space = mark.left() - row.left();
-            let right_space = row.right() - group_right;
-            assert!((left_space - right_space).abs() <= px(1.));
+            assert!(brand.left() >= header.left() && brand.right() <= header.right());
+            assert!(brand.top() >= header.top() && brand.bottom() <= header.bottom());
+            assert!((brand.center().x - row.center().x).abs() <= px(1.));
         }
     }
 }
@@ -3051,18 +3054,47 @@ fn about_credits_zano_systems_and_bundles_the_brand_mark() {
     assert_eq!(super::help::ZANO_GITHUB, "https://github.com/zano-systems");
     assert_eq!(super::help::ZANO_WEBSITE, "https://zano.systems/");
     let assets = super::app_assets::AppAssets;
-    for (path, _) in super::help::MARK_LAYERS {
-        let layer = assets.load(path).unwrap().expect(path);
-        assert!(
-            std::str::from_utf8(&layer)
-                .unwrap()
-                .contains("currentColor"),
-            "{path}"
+    /* Brand artwork is self-contained and rasterizes at exactly the
+     * requested device width with its declared aspect ratio, so it is drawn
+     * 1:1 instead of being minified by the GPU sampler. */
+    let renderer = gpui::SvgRenderer::new(std::sync::Arc::new(()));
+    for art in super::help::ARTWORK {
+        let text = std::str::from_utf8(art.svg).unwrap();
+        for forbidden in ["<script", "<style", "<text", "http://", "https://"] {
+            let allowed = forbidden == "http://"
+                && text.matches("http://").count() == text.matches("http://www.w3.org/").count();
+            assert!(
+                allowed || !text.contains(forbidden),
+                "{} contains {forbidden}",
+                art.name
+            );
+        }
+        let embedded = text.matches("<image").count();
+        assert_eq!(
+            embedded,
+            text.matches("href=\"data:image/png;base64,").count(),
+            "{}: only embedded PNG data may be referenced",
+            art.name
         );
+        assert!(
+            art.svg.len() < 24 * 1024,
+            "keep the bundled {} small",
+            art.name
+        );
+        for width in [40, 96, 352] {
+            let image = super::help::raster(art.svg, width, &renderer)
+                .unwrap_or_else(|error| panic!("{}: {error}", art.name));
+            let size = image.size(0);
+            assert_eq!(size.width.0 as u32, width, "{}", art.name);
+            let expected = width as f32 / art.aspect;
+            assert!(
+                (size.height.0 as f32 - expected).abs() <= 1.,
+                "{} at {width}: height {} vs {expected}",
+                art.name,
+                size.height.0
+            );
+        }
     }
-    let logo = super::help::ZANO_LOGO_PNG;
-    assert_eq!(&logo[1..4], b"PNG");
-    assert!(logo.len() < 32 * 1024, "keep the bundled logo small");
     for icon in [
         "icons/keyboard.svg",
         "icons/github.svg",
