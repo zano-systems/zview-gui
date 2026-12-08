@@ -11,7 +11,9 @@ assets::icon_assets!(
         RotateCcw,
         Keyboard,
         Github,
-        Globe
+        Globe,
+        Sun,
+        Moon
     ]
 );
 

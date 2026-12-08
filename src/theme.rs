@@ -212,18 +212,55 @@ impl From<gpui_kit::WindowAppearance> for Appearance {
  * thread), so the active appearance is thread-local rather than threaded
  * through every render helper. */
 thread_local! {
-    static ACTIVE: std::cell::Cell<Appearance> = const { std::cell::Cell::new(Appearance::Dark) };
+    /// The window's OS / browser appearance.
+    static SYSTEM: std::cell::Cell<Appearance> = const { std::cell::Cell::new(Appearance::Dark) };
+    /// The user's explicit choice from the header toggle, if any.
+    static CHOSEN: std::cell::Cell<Option<Appearance>> = const { std::cell::Cell::new(None) };
 }
 
-/// The active appearance.
+/// The active appearance: the user's choice, otherwise the system's.
 pub fn appearance() -> Appearance {
-    ACTIVE.with(std::cell::Cell::get)
+    CHOSEN
+        .with(std::cell::Cell::get)
+        .unwrap_or_else(|| SYSTEM.with(std::cell::Cell::get))
 }
 
-/// Switch the active appearance; callers must re-apply the toolkit theme
-/// (`apply_theme`) and redraw.
-pub fn set_appearance(appearance: Appearance) {
-    ACTIVE.with(|active| active.set(appearance));
+/// Record the window's system appearance. Callers must re-apply the toolkit
+/// theme (`apply_theme`) when the active appearance changes.
+pub fn set_system_appearance(appearance: Appearance) {
+    SYSTEM.with(|system| system.set(appearance));
+}
+
+/// Record (or clear) the user's explicit choice, which overrides the system.
+pub fn set_chosen_appearance(appearance: Option<Appearance>) {
+    CHOSEN.with(|chosen| chosen.set(appearance));
+}
+
+impl Appearance {
+    /// The other appearance, for the header toggle.
+    pub fn toggled(self) -> Self {
+        match self {
+            Self::Dark => Self::Light,
+            Self::Light => Self::Dark,
+        }
+    }
+
+    /// Stable name used by the stored preference.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Dark => "dark",
+            Self::Light => "light",
+        }
+    }
+
+    /// Parse a stored preference name.
+    pub fn parse(name: &str) -> Option<Self> {
+        match name {
+            "dark" => Some(Self::Dark),
+            "light" => Some(Self::Light),
+            _ => None,
+        }
+    }
 }
 
 /// The palette every view renders with.
@@ -315,10 +352,23 @@ mod tests {
     #[test]
     fn appearance_selects_the_matching_palette() {
         assert_eq!(appearance(), Appearance::Dark);
-        set_appearance(Appearance::Light);
+        set_system_appearance(Appearance::Light);
         assert_eq!(palette(), &LIGHT);
-        set_appearance(Appearance::Dark);
+        // An explicit choice overrides the system until it is cleared.
+        set_chosen_appearance(Some(Appearance::Dark));
         assert_eq!(palette(), &DARK);
+        set_system_appearance(Appearance::Light);
+        assert_eq!(appearance(), Appearance::Dark);
+        set_chosen_appearance(None);
+        assert_eq!(appearance(), Appearance::Light);
+        set_system_appearance(Appearance::Dark);
+        assert_eq!(palette(), &DARK);
+        for appearance in [Appearance::Dark, Appearance::Light] {
+            assert_eq!(Appearance::parse(appearance.as_str()), Some(appearance));
+            assert_eq!(appearance.toggled().toggled(), appearance);
+            assert_ne!(appearance.toggled(), appearance);
+        }
+        assert_eq!(Appearance::parse("solarized"), None);
         assert_eq!(
             Appearance::from(gpui_kit::WindowAppearance::VibrantLight),
             Appearance::Light

@@ -35,6 +35,7 @@ pub async fn start(ui_font: Vec<u8>, mono_font: Vec<u8>) -> Result<(), JsValue> 
         cx.text_system()
             .add_fonts(vec![Cow::Owned(ui_font), Cow::Owned(mono_font)])
             .expect("load bundled browser fonts");
+        restore_preferences();
         apply_theme(cx);
         Theme::update(cx, |theme| {
             theme.font_family = "IBM Plex Sans".into();
