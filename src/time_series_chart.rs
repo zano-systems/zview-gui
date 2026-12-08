@@ -251,7 +251,7 @@ impl Plot for TimeSeriesChart {
         if self.shade_unknown_counts {
             for mut band in self.unknown_bands(geometry) {
                 band.origin += bounds.origin;
-                window.paint_quad(fill(band, rgba(0xd1d5db26)));
+                window.paint_quad(fill(band, rgba(crate::theme::PALETTE.zoom_band_rgba)));
             }
         }
         for percent in [0., 50., 100.] {

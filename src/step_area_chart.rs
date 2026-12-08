@@ -11,7 +11,7 @@ use gpui_kit::component::{
 use gpui_kit::*;
 
 const TOKENS: u32 = crate::PURPLE;
-const WAITERS: u32 = 0xf18b94;
+const WAITERS: u32 = crate::theme::PALETTE.error;
 
 fn reading_color(negative: bool, value: f64) -> u32 {
     if negative {
@@ -125,7 +125,7 @@ impl StepAreaChart {
             Some(limit) if limit > 0 && limit != 0xffff_ffff && value == limit as f64 => {
                 crate::GREEN
             }
-            Some(limit) if limit > 0 && value < limit as f64 => 0xddb66b,
+            Some(limit) if limit > 0 && value < limit as f64 => crate::theme::PALETTE.warn,
             _ => crate::MUTED,
         }
     }
@@ -209,7 +209,11 @@ impl StepAreaChart {
                     bounds.origin + point(x, y.min(zero)),
                     size(end - x, (y - zero).abs()),
                 ),
-                rgb(if negative { 0x533040 } else { 0x493762 }),
+                rgb(if negative {
+                    crate::theme::PALETTE.step_fill_negative
+                } else {
+                    crate::theme::PALETTE.step_fill_positive
+                }),
             ));
             outline.move_to(bounds.origin + point(x, y));
             outline.line_to(bounds.origin + point(end, y));
@@ -242,7 +246,7 @@ impl StepAreaChart {
                         {
                             crate::MUTED
                         } else {
-                            0xddb66b
+                            crate::theme::PALETTE.warn
                         }
                     } else {
                         TOKENS
@@ -552,10 +556,10 @@ mod tests {
     fn semaphore_outline_tracks_source_count_and_limit() {
         let mut c = chart(12, Some(4));
         assert_eq!(c.sample_color(0, false, 4.), crate::GREEN);
-        assert_eq!(c.sample_color(1, false, 3.), 0xddb66b);
-        assert_eq!(c.sample_color(2, false, 1.), 0xddb66b);
+        assert_eq!(c.sample_color(1, false, 3.), crate::theme::PALETTE.warn);
+        assert_eq!(c.sample_color(2, false, 1.), crate::theme::PALETTE.warn);
         assert_eq!(c.sample_color(3, false, 0.), WAITERS); // Red even with waiters.
-        assert_eq!(c.sample_color(10, false, 2.), 0xddb66b); // Queue unknown, count known.
+        assert_eq!(c.sample_color(10, false, 2.), crate::theme::PALETTE.warn); // Queue unknown, count known.
         assert_eq!(c.zero_line_color(0), None); // No extra semaphore status strip.
         c.limits[1] = Some(3);
         assert_eq!(c.count_color(1, 3.), crate::GREEN);
@@ -564,7 +568,7 @@ mod tests {
         c.limits[1] = Some(0);
         assert_eq!(c.count_color(1, 3.), crate::MUTED);
         c.limits[1] = Some(0xffff_ffff);
-        assert_eq!(c.count_color(1, 3.), 0xddb66b);
+        assert_eq!(c.count_color(1, 3.), crate::theme::PALETTE.warn);
         c.limits[1] = Some(4);
         assert_eq!(c.count_color(1, 5.), crate::MUTED);
         assert_eq!(c.sample_color(3, true, 1.), WAITERS); // Negative area stays red.

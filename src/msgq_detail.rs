@@ -66,9 +66,9 @@ impl ThreadsApp {
             matches!((queue.used_msgs, queue.max_msgs), (Some(u), Some(n)) if n > 0 && u >= n)
         });
         let color = if full {
-            0xf18b94
+            crate::theme::PALETTE.error
         } else if waiters.is_some_and(|names| !names.is_empty()) {
-            0xddb66b
+            crate::theme::PALETTE.warn
         } else {
             GREEN
         };

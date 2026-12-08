@@ -25,7 +25,7 @@ impl ThreadsApp {
             self.history_frames(crate::live_history::Key::Semaphore(key.clone()));
         let waiters = sem.and_then(|sem| sem.object.waiters.as_deref());
         let color = if waiters.is_some_and(|names| !names.is_empty()) {
-            0xddb66b
+            crate::theme::PALETTE.warn
         } else {
             GREEN
         };
@@ -76,10 +76,10 @@ impl ThreadsApp {
                     .child(div().text_xs().text_color(rgb(MUTED)).child(scale))
                     .child(div().flex().flex_wrap().gap_4().text_xs()
                         .child(div().text_color(rgb(MUTED)).child("Above zero · Available tokens"))
-                        .child(div().text_color(rgb(0xf18b94)).child("Below zero · Waiting threads"))
+                        .child(div().text_color(rgb(crate::theme::PALETTE.error)).child("Below zero · Waiting threads"))
                         .child(div().text_color(rgb(GREEN)).child("Green · Full"))
-                        .child(div().text_color(rgb(0xddb66b)).child("Yellow · Tokens available"))
-                        .child(div().text_color(rgb(0xf18b94)).child("Red · Empty")))
+                        .child(div().text_color(rgb(crate::theme::PALETTE.warn)).child("Yellow · Tokens available"))
+                        .child(div().text_color(rgb(crate::theme::PALETTE.error)).child("Red · Empty")))
                     .child(div().debug_selector(|| "semaphore-count-plot".into()).flex_1().min_h_0()
                         .child(StepAreaChart::new(series, waiting_history, limits)))
                     .child(div().text_xs().text_color(rgb(MUTED)).child(caption)))

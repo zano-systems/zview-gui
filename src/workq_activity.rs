@@ -14,8 +14,8 @@ use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 use std::{cell::Cell, collections::HashMap, rc::Rc};
 
-pub(super) const ACTIVE: u32 = 0xddb66b;
-pub(super) const BACKLOG: u32 = 0xf18b94;
+pub(super) const ACTIVE: u32 = crate::theme::PALETTE.warn;
+pub(super) const BACKLOG: u32 = crate::theme::PALETTE.error;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Activity {
@@ -116,9 +116,17 @@ impl Pressure {
     }
     pub fn palette(self) -> (u32, u32, u32) {
         match self {
-            Self::Active => (0x3c3440, ACTIVE, 0x746345),
-            Self::Backlog => (0x433040, BACKLOG, 0x80515c),
-            _ => (0x302c42, MUTED, BORDER),
+            Self::Active => (
+                crate::theme::PALETTE.tag_active_bg,
+                ACTIVE,
+                crate::theme::PALETTE.tag_active_border,
+            ),
+            Self::Backlog => (
+                crate::theme::PALETTE.tag_backlog_bg,
+                BACKLOG,
+                crate::theme::PALETTE.tag_backlog_border,
+            ),
+            _ => (crate::theme::PALETTE.tag_idle_bg, MUTED, BORDER),
         }
     }
 }
@@ -457,7 +465,7 @@ impl Plot for Strip {
                                 point(x, rect.top()),
                                 size(px(1.).min(rect.right() - x), rect.size.height),
                             ),
-                            rgb(0x625675),
+                            rgb(crate::theme::PALETTE.chart_edge),
                         ));
                         x += px(6.);
                     }

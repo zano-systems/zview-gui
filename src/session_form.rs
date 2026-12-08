@@ -335,8 +335,10 @@ impl ThreadsApp {
                     .text_color(rgb(match indicator {
                         SessionIndicator::Healthy => GREEN,
                         SessionIndicator::Busy => BLUE,
-                        SessionIndicator::Waiting | SessionIndicator::Warning => 0xe0b76d,
-                        SessionIndicator::Failed => 0xf08b9f,
+                        SessionIndicator::Waiting | SessionIndicator::Warning => {
+                            crate::theme::PALETTE.warn
+                        }
+                        SessionIndicator::Failed => crate::theme::PALETTE.error,
                         SessionIndicator::Idle => MUTED,
                     })),
                 )
@@ -396,12 +398,12 @@ impl ThreadsApp {
             SessionIndicator::Waiting | SessionIndicator::Warning => {
                 Icon::new(assets::IconName::CircleAlert)
                     .small()
-                    .text_color(rgb(0xe0b76d))
+                    .text_color(rgb(crate::theme::PALETTE.warn))
                     .into_any_element()
             }
             SessionIndicator::Failed => Icon::new(assets::IconName::CircleAlert)
                 .small()
-                .text_color(rgb(0xf08b9f))
+                .text_color(rgb(crate::theme::PALETTE.error))
                 .into_any_element(),
             SessionIndicator::Idle => Icon::new(assets::IconName::CircleDashed)
                 .small()
@@ -557,20 +559,20 @@ impl ThreadsApp {
                             "session-waiting-detail",
                             "Waiting for new live measurements. Previously received values may be out of date.",
                             false,
-                        ).w_full().text_color(rgb(0xe0b76d)),
+                        ).w_full().text_color(rgb(crate::theme::PALETTE.warn)),
                     )
                 })
                 .when(indicator == SessionIndicator::Warning, |el| {
                     el.when_some(state.session.as_ref().and_then(|s| s.last_notice.clone()), |el, notice| {
                         el.child(
                             layout::wrapped_note("session-read-warning", notice, false)
-                                .w_full().text_color(rgb(0xe0b76d)),
+                                .w_full().text_color(rgb(crate::theme::PALETTE.warn)),
                         )
                     })
                 })
                 .when_some(state.session.as_ref().and_then(|s| s.error.clone()), |el, error| {
                     el.child(div().debug_selector(|| "session-panel-error".into())
-                        .text_xs().text_color(rgb(0xf08b9f)).whitespace_normal().child(error))
+                        .text_xs().text_color(rgb(crate::theme::PALETTE.error)).whitespace_normal().child(error))
                 })
                 .when(state.is_live(), |el| el.child(self.session_history()))
                 .into_any_element(),
@@ -639,7 +641,7 @@ impl ThreadsApp {
                 el.child(
                     div()
                         .debug_selector(|| "session-history-warning".into())
-                        .text_color(rgb(0xe0b76d))
+                        .text_color(rgb(crate::theme::PALETTE.warn))
                         .child("Memory limit shortened history"),
                 )
             })

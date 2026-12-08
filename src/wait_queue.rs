@@ -37,9 +37,9 @@ pub(super) fn threads(
                     .when(matches!(layout, Layout::Vertical), |el| el.w_full())
                     .child(
                         Tag::custom(
-                            rgb(0x352b4d).into(),
+                            rgb(crate::theme::PALETTE.tag_wait_bg).into(),
                             rgb(PURPLE).into(),
-                            rgb(0x55416f).into(),
+                            rgb(crate::theme::PALETTE.tag_wait_border).into(),
                         )
                         .min_w_0()
                         .max_w_full()

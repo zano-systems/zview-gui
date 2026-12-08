@@ -8,7 +8,7 @@ use gpui_kit::component::{StyledExt, progress::Progress, tooltip::Tooltip};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 
-const FRAGMENTATION_RED: u32 = 0xf18b94;
+const FRAGMENTATION_RED: u32 = crate::theme::PALETTE.error;
 
 fn usage_history(frames: &[Frame], current: usize, key: &HeapKey) -> (ChartSeries, f64) {
     let series = model::chart_series(frames, current, |frame| {
@@ -60,9 +60,9 @@ impl ThreadsApp {
         let waiters = heap.and_then(|h| h.waiters.as_deref());
         let fill = heap.and_then(|h| h.percent());
         let color = if heap.is_some_and(|h| h.total() > 0 && h.free_bytes == 0) {
-            0xf18b94
+            crate::theme::PALETTE.error
         } else if waiters.is_some_and(|w| !w.is_empty()) {
-            0xddb66b
+            crate::theme::PALETTE.warn
         } else {
             GREEN
         };

@@ -73,7 +73,7 @@ impl ThreadsApp {
                     .child(
                         div().w_full().h_full().min_w(px(1040.)).flex().flex_col().flex_shrink_0()
                             .rounded_lg().border_1().border_color(rgb(BORDER)).overflow_hidden()
-                            .child(div().debug_selector(|| "kernel-table-header".into()).flex().flex_shrink_0().p_3().bg(rgb(0x2a263e)).text_xs().text_color(rgb(MUTED))
+                            .child(div().debug_selector(|| "kernel-table-header".into()).flex().flex_shrink_0().p_3().bg(rgb(crate::theme::PALETTE.table_head)).text_xs().text_color(rgb(MUTED))
                                 .child(div().w(px(120.)).child("TYPE"))
                                 .child(div().w(px(190.)).child("NAME"))
                                 .child(div().w(px(115.)).child("ADDRESS"))
@@ -110,7 +110,7 @@ fn summary_row(summary: &Summary, kind: Option<Kind>) -> impl IntoElement {
         .items_center()
         .p_3()
         .text_sm()
-        .bg(rgb(0x302a46))
+        .bg(rgb(crate::theme::PALETTE.surface_raised))
         .border_b_1()
         .border_color(rgb(BORDER))
         .child(div().w(px(120.)).text_color(rgb(MUTED)).child("SUMMARY"))
@@ -138,7 +138,7 @@ fn summary_row(summary: &Summary, kind: Option<Kind>) -> impl IntoElement {
                 .child(
                     Progress::new("object-summary-progress")
                         .value(summary.percent() as f32)
-                        .color(rgb(0xddb66b))
+                        .color(rgb(crate::theme::PALETTE.warn))
                         .accessibility_label(format!(
                             "{}: {} of {} objects with waiters, in use, or under pressure",
                             Summary::label(kind),
@@ -177,8 +177,8 @@ fn object_row(
 ) -> impl IntoElement + use<> {
     let color = match row.state {
         State::Normal => GREEN,
-        State::Busy => 0xddb66b,
-        State::Blocked => 0xf18b94,
+        State::Busy => crate::theme::PALETTE.warn,
+        State::Blocked => crate::theme::PALETTE.error,
     };
     div()
         .id(("kernel-row", index))
