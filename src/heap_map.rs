@@ -399,7 +399,7 @@ impl Plot for HeapStrip {
                     if width >= px(2.) {
                         window.paint_quad(fill(
                             Bounds::new(rect.origin, size(px(0.75), rect.size.height)),
-                            rgb(0x625675),
+                            rgb(crate::theme::PALETTE.chart_edge),
                         ));
                     }
                     let text: SharedString = compact_size(block.size).into();
@@ -412,7 +412,12 @@ impl Plot for HeapStrip {
                                 family: cx.theme().mono_font_family.clone(),
                                 ..Default::default()
                             },
-                            color: rgb(if block.used { 0x241e36 } else { MUTED }).into(),
+                            color: rgb(if block.used {
+                                crate::theme::PALETTE.on_accent
+                            } else {
+                                MUTED
+                            })
+                            .into(),
                             background_color: None,
                             underline: None,
                             strikethrough: None,
@@ -432,7 +437,7 @@ impl Plot for HeapStrip {
                     MapData::interval(block, self.viewport, bounds.size.width.as_f32() as f64);
                 let x = bounds.left() + px(left as f32);
                 let w = px((right - left) as f32);
-                let color = rgb(0xe6dfef);
+                let color = rgb(crate::theme::PALETTE.fg);
                 for rect in [
                     Bounds::new(point(x, bounds.top()), size(w, px(1.5))),
                     Bounds::new(point(x, bounds.bottom() - px(1.5)), size(w, px(1.5))),

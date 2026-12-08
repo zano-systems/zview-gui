@@ -16,7 +16,7 @@ impl ThreadsApp {
         let runtime = thread.and_then(|t| t.runtime.as_ref());
         let watermark = runtime.and_then(|r| r.stack_watermark_percent);
         let stack_color = if watermark.is_some_and(|v| v >= 70.) {
-            0xddb66b
+            crate::theme::PALETTE.warn
         } else {
             GREEN
         };

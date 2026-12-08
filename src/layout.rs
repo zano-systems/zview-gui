@@ -167,9 +167,19 @@ impl Render for InfoState {
             })
             .child(if let Some((name, available)) = &self.tag {
                 gpui_kit::component::tag::Tag::custom(
-                    rgb(if *available { 0x16372e } else { crate::CARD }).into(),
+                    rgb(if *available {
+                        crate::theme::PALETTE.tag_available_bg
+                    } else {
+                        crate::CARD
+                    })
+                    .into(),
                     rgb(if *available { GREEN } else { MUTED }).into(),
-                    rgb(if *available { 0x376653 } else { crate::BORDER }).into(),
+                    rgb(if *available {
+                        crate::theme::PALETTE.tag_available_border
+                    } else {
+                        crate::BORDER
+                    })
+                    .into(),
                 )
                 .child(name.clone())
                 .into_any_element()

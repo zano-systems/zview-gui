@@ -178,7 +178,7 @@ pub(super) fn minimap<S: State>(
         .flex_shrink_0()
         .min_w_0()
         .border_1()
-        .border_color(rgb(0x625675))
+        .border_color(rgb(crate::theme::PALETTE.chart_edge))
         .focusable()
         .tab_stop(true)
         .aria_label(format!(
@@ -241,7 +241,7 @@ pub(super) fn minimap<S: State>(
                         for (a, b) in [(rect.left(), left), (right, rect.right())] {
                             window.paint_quad(fill(
                                 Bounds::new(point(a, rect.top()), size(b - a, rect.size.height)),
-                                rgba(0x141120aa),
+                                rgba(crate::theme::PALETTE.zoom_shade_rgba),
                             ));
                         }
                         for edge in [
@@ -256,7 +256,7 @@ pub(super) fn minimap<S: State>(
                                 size(px(1.), rect.size.height),
                             ),
                         ] {
-                            window.paint_quad(fill(edge, rgb(0xe6dfef)));
+                            window.paint_quad(fill(edge, rgb(crate::theme::PALETTE.fg)));
                         }
                     },
                 )
@@ -300,7 +300,7 @@ pub(super) fn surface<S: State>(
         .h(px(42.))
         .min_w_0()
         .border_1()
-        .border_color(rgb(0x625675))
+        .border_color(rgb(crate::theme::PALETTE.chart_edge))
         .focusable()
         .tab_stop(true)
         .cursor_pointer()

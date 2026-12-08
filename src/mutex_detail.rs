@@ -19,8 +19,8 @@ fn state_label(state: MutexState) -> &'static str {
 fn state_color(state: MutexState) -> u32 {
     match state {
         MutexState::Free => GREEN,
-        MutexState::Locked => 0xddb66b,
-        MutexState::Contended => 0xf18b94,
+        MutexState::Locked => crate::theme::PALETTE.warn,
+        MutexState::Contended => crate::theme::PALETTE.error,
         MutexState::Unknown => MUTED,
     }
 }
@@ -91,11 +91,15 @@ fn chart_card(chart: StepAreaChart, caption: String) -> impl IntoElement {
                 )
                 .child(
                     div()
-                        .text_color(rgb(0xf18b94))
+                        .text_color(rgb(crate::theme::PALETTE.error))
                         .child("Below zero · Waiting threads"),
                 )
                 .child(div().text_color(rgb(GREEN)).child("Zero line · Free"))
-                .child(div().text_color(rgb(0xf18b94)).child("Zero line · Held"))
+                .child(
+                    div()
+                        .text_color(rgb(crate::theme::PALETTE.error))
+                        .child("Zero line · Held"),
+                )
                 .child(
                     div()
                         .text_color(rgb(MUTED))

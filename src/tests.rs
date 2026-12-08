@@ -629,8 +629,14 @@ fn controls_and_popup_use_the_app_palette(cx: &mut TestAppContext) {
     cx.update(|window, cx| {
         let theme = cx.theme();
         assert_eq!(theme.colors.button, gpui::rgb(super::CARD).into());
-        assert_eq!(theme.colors.button_hover, gpui::rgb(0x353049).into());
-        assert_eq!(theme.colors.button_active, gpui::rgb(0x3d365b).into());
+        assert_eq!(
+            theme.colors.button_hover,
+            gpui::rgb(crate::theme::PALETTE.hover).into()
+        );
+        assert_eq!(
+            theme.colors.button_active,
+            gpui::rgb(crate::theme::PALETTE.active).into()
+        );
         assert_eq!(theme.colors.input, gpui::rgb(super::BORDER).into());
         assert_eq!(theme.colors.ring, gpui::rgb(super::PURPLE).into());
         assert_eq!(
@@ -643,7 +649,7 @@ fn controls_and_popup_use_the_app_palette(cx: &mut TestAppContext) {
         );
         assert_eq!(
             theme.tokens.accent.background,
-            gpui::Background::from(gpui::rgb(0x3d365b))
+            gpui::Background::from(gpui::rgb(crate::theme::PALETTE.active))
         );
         window.draw(cx).clear(cx);
     });

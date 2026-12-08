@@ -57,9 +57,9 @@ impl ThreadsApp {
             matches!((slab.num_used, slab.num_blocks), (Some(u), Some(n)) if n > 0 && u >= n)
         });
         let color = if exhausted {
-            0xf18b94
+            crate::theme::PALETTE.error
         } else if waiters.is_some_and(|names| !names.is_empty()) {
-            0xddb66b
+            crate::theme::PALETTE.warn
         } else {
             GREEN
         };
