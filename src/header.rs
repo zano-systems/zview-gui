@@ -33,6 +33,7 @@ impl ThreadsApp {
                     )
                     .child(div().w_0().flex_1())
                     .child(help::header_actions(
+                        self.navigation_bounds.theme.clone(),
                         self.navigation_bounds.about.clone(),
                         self.navigation_bounds.help.clone(),
                     ))

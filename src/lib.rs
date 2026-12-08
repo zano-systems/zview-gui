@@ -17,6 +17,7 @@ mod mutex_detail;
 mod native_adapter;
 #[cfg(not(target_family = "wasm"))]
 mod native_titlebar;
+mod preferences;
 mod semaphore_detail;
 mod session_settings;
 mod slab_detail;
@@ -201,6 +202,7 @@ fn object_count(
 struct NavigationBounds {
     sidebar_toggle: Rc<Cell<Bounds<Pixels>>>,
     backing: Rc<Cell<Bounds<Pixels>>>,
+    theme: Rc<Cell<Bounds<Pixels>>>,
     about: Rc<Cell<Bounds<Pixels>>>,
     help: Rc<Cell<Bounds<Pixels>>>,
 }
@@ -1696,12 +1698,29 @@ impl Render for ThreadsApp {
 /// Follow a window appearance: switch the palette and re-apply the toolkit
 /// theme when it changes. Returns whether anything changed.
 fn sync_appearance(appearance: theme::Appearance, cx: &mut App) -> bool {
-    if theme::appearance() == appearance {
+    let before = theme::appearance();
+    theme::set_system_appearance(appearance);
+    if theme::appearance() == before {
         return false;
     }
-    theme::set_appearance(appearance);
     apply_theme(cx);
     true
+}
+
+/// Swap light/dark from the header toggle, overriding and remembering past
+/// the system appearance.
+pub(crate) fn toggle_theme(cx: &mut App) {
+    let next = theme::appearance().toggled();
+    theme::set_chosen_appearance(Some(next));
+    preferences::save_theme(next);
+    apply_theme(cx);
+    cx.refresh_windows();
+}
+
+/// Enable stored preferences for a real host and restore the theme choice.
+fn restore_preferences() {
+    preferences::enable();
+    theme::set_chosen_appearance(preferences::load_theme());
 }
 
 /// Apply the active palette to the toolkit theme, keeping host fonts.
@@ -1763,6 +1782,7 @@ pub fn run() {
     application().with_assets(app_assets::AppAssets).run(|cx| {
         init(cx);
         bind_keys(cx);
+        restore_preferences();
         apply_theme(cx);
         open_window(
             WindowOptions {

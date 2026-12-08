@@ -107,12 +107,21 @@ If you already use a Zephyr workspace, see the optional
 
 Native and web share a 32-point application header, separate from navigation.
 Native integrates the OS window controls and dragging; web does not draw them.
-The sidebar toggle stays fixed at the left, with About and Help & shortcuts at
-the right of the leading section. The separator aligns with the sidebar edge
+The sidebar toggle stays fixed at the left, with the light/dark theme toggle,
+About and Help & shortcuts at the right of the leading section. The separator aligns with the sidebar edge
 when expanded. When collapsed, the leading section fits those controls, followed
 by the separator and breadcrumbs; the sidebar itself becomes a narrow icon rail.
 Header sizing lives in `src/header.rs`. Native window-control spacing does not
 widen the sidebar.
+
+Both hosts start in the OS (native) or browser (`prefers-color-scheme`) light or
+dark appearance and follow its changes. The header's sun/moon button switches to
+the other theme and remembers that choice, which then overrides the system:
+native stores it in `zview-gui/preferences.json` under the per-user
+configuration directory (`~/Library/Application Support` on macOS,
+`$XDG_CONFIG_HOME` or `~/.config` on Linux, `%APPDATA%` on Windows); the
+browser keeps it in `localStorage` for the adapter's address. Delete that file
+or entry to follow the system again.
 
 Kernel objects navigation starts expanded on both hosts and can be collapsed
 manually. Fixed "Backed by Zano" attribution sits above the session controls in

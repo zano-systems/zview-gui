@@ -104,7 +104,7 @@ retaining the session controls. Native and web use the same Live/Replay contract
 ## Phase 2 — Build-aware session configuration
 
 Native and web use the same 32-point application header: sidebar toggle,
-About and Help & shortcuts, separator, and breadcrumbs. Only native supplies
+light/dark theme toggle, About and Help & shortcuts, separator, and breadcrumbs. Only native supplies
 OS window controls and dragging. Kernel objects starts expanded on both hosts.
 The shared sidebar footer keeps the cyan "Backed by Zano" company link above
 the session panel; the logo remains a keyboard-accessible link when collapsed.

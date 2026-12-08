@@ -624,6 +624,45 @@ fn heap_maps_render_legacy_empty_invalid_and_narrow_layouts(cx: &mut TestAppCont
 }
 
 #[gpui_kit::test]
+fn header_theme_button_swaps_appearance_and_overrides_the_system(cx: &mut TestAppContext) {
+    use crate::theme::{self, Appearance};
+    use gpui_kit::component::ActiveTheme;
+    let (_app, mut cx) = setup(cx);
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    // The test window is light; the toggle sits just left of About.
+    assert_eq!(theme::appearance(), Appearance::Light);
+    let toggle = cx.debug_bounds("header-theme").unwrap();
+    let about = cx.debug_bounds("header-about").unwrap();
+    assert!(toggle.right() <= about.left() && about.left() - toggle.right() <= px(8.));
+    assert_eq!(toggle.size, about.size);
+    assert!((toggle.center().y - about.center().y).abs() <= px(0.5));
+
+    cx.simulate_click(toggle.center(), Modifiers::default());
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    assert_eq!(theme::appearance(), Appearance::Dark);
+    cx.update(|_, cx| {
+        assert!(cx.theme().mode.is_dark());
+        assert_eq!(
+            cx.theme().colors.background,
+            gpui::rgb(theme::DARK.bg).into()
+        );
+        // A later system change no longer overrides the explicit choice.
+        assert!(!super::sync_appearance(Appearance::Light, cx));
+    });
+    assert_eq!(theme::appearance(), Appearance::Dark);
+
+    activate_breadcrumb_with_keyboard(&mut cx, "header-theme", "enter");
+    assert_eq!(theme::appearance(), Appearance::Light);
+    cx.update(|_, cx| {
+        assert!(!cx.theme().mode.is_dark());
+        assert_eq!(
+            cx.theme().colors.background,
+            gpui::rgb(theme::LIGHT.bg).into()
+        );
+    });
+}
+
+#[gpui_kit::test]
 fn window_appearance_switches_palette_and_toolkit_theme(cx: &mut TestAppContext) {
     use crate::theme::{self, Appearance};
     use gpui_kit::component::ActiveTheme;

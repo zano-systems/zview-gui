@@ -377,9 +377,16 @@ pub(crate) fn sidebar_backing(
 
 /// Shared header actions, with native-safe event handling and keyboard focus.
 pub(crate) fn header_actions(
+    theme_bounds: Rc<Cell<Bounds<Pixels>>>,
     about_bounds: Rc<Cell<Bounds<Pixels>>>,
     help_bounds: Rc<Cell<Bounds<Pixels>>>,
 ) -> impl IntoElement {
+    // The icon and label name the appearance the click switches to.
+    let (theme_icon, theme_label) = if crate::theme::appearance().is_dark() {
+        (assets::IconName::Sun, "Switch to light theme")
+    } else {
+        (assets::IconName::Moon, "Switch to dark theme")
+    };
     div()
         .id("header-actions")
         .debug_selector(|| "header-actions".into())
@@ -390,6 +397,23 @@ pub(crate) fn header_actions(
         .pr_2()
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .on_click(|_, _, cx| cx.stop_propagation())
+        .child(
+            div()
+                .debug_selector(|| "header-theme".into())
+                .relative()
+                .child(
+                    Button::new("header-theme")
+                        .ghost()
+                        .with_size(px(24.))
+                        .child(Icon::new(theme_icon).size(px(14.)))
+                        .accessibility_label(theme_label)
+                        .tooltip(theme_label)
+                        .on_click(|_, _, cx| crate::toggle_theme(cx)),
+                )
+                .child(div().absolute().inset_0().child(
+                    canvas(move |rect, _, _| theme_bounds.set(rect), |_, _, _, _| {}).size_full(),
+                )),
+        )
         .child(
             div()
                 .debug_selector(|| "header-about".into())

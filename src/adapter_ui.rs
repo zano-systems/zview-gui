@@ -928,6 +928,7 @@ pub fn adapter_state() -> Result<String, JsValue> {
             ("session_mode_bounds", adapter.draft.mode_bounds.get()),
             ("sidebar_toggle_bounds", navigation.sidebar_toggle.get()),
             ("backing_bounds", navigation.backing.get()),
+            ("theme_bounds", navigation.theme.get()),
             ("about_bounds", navigation.about.get()),
             ("help_bounds", navigation.help.get()),
         ] {
