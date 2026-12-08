@@ -12,27 +12,116 @@ use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 use std::cell::Cell;
 use std::rc::Rc;
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
 
-/// The mark's two single-colour layers (lens, pulse), each tinted by its
-/// element's text colour and stacked on a dark tile.
-pub(crate) const MARK_LAYERS: [(&str, &[u8]); 2] = [
-    (
-        "brand/zview-mark-lens.svg",
-        include_bytes!("../assets/brand/zview-mark-lens.svg"),
-    ),
-    (
-        "brand/zview-mark-pulse.svg",
-        include_bytes!("../assets/brand/zview-mark-pulse.svg"),
-    ),
+/// One brand artwork file and its intrinsic width / height ratio.
+pub(crate) struct Artwork {
+    pub name: &'static str,
+    pub svg: &'static [u8],
+    pub aspect: f32,
+}
+
+/* Official brand artwork, tidied from the designer's SVG exports. */
+/// The full-colour gradient "Z" mark.
+pub(crate) const MARK: Artwork = Artwork {
+    name: "mark",
+    svg: include_bytes!("../assets/brand/zview-mark.svg"),
+    aspect: 47.9 / 51.6,
+};
+/// The silver "Z" mark for dark surfaces.
+pub(crate) const MARK_SILVER: Artwork = Artwork {
+    name: "silver mark",
+    svg: include_bytes!("../assets/brand/zview-mark-silver.svg"),
+    aspect: 47.9 / 51.6,
+};
+/// The "Zview by zano" logotype with the silver Z on the right, in white.
+pub(crate) const LOGO_WHITE: Artwork = Artwork {
+    name: "white logo",
+    svg: include_bytes!("../assets/brand/zview-logo-white.svg"),
+    aspect: 756. / 230.,
+};
+/// The "Zview by zano" wordmark without the Z, in white.
+pub(crate) const WORDMARK_WHITE: Artwork = Artwork {
+    name: "white wordmark",
+    svg: include_bytes!("../assets/brand/zview-wordmark-white.svg"),
+    aspect: 543. / 198.,
+};
+/// Zano Systems' logo tile: the brand PNG wrapped in an SVG so it is
+/// resampled by the same exact-size path as the rest of the artwork.
+pub(crate) const ZANO_LOGO: Artwork = Artwork {
+    name: "zano logo",
+    svg: include_bytes!("../assets/brand/zano-logo.svg"),
+    aspect: 1.,
+};
+#[cfg(test)]
+pub(crate) const ARTWORK: [&Artwork; 5] = [
+    &MARK,
+    &MARK_SILVER,
+    &LOGO_WHITE,
+    &WORDMARK_WHITE,
+    &ZANO_LOGO,
 ];
-const MARK_BG: u32 = 0x080808;
-const MARK_LENS: u32 = 0xffffff;
-const MARK_PULSE: u32 = 0x00fff7;
 
-/// Zano Systems' logo, downscaled from the brand file for the About card.
-pub(crate) const ZANO_LOGO_PNG: &[u8] = include_bytes!("../assets/brand/zano-logo.png");
-// The "ZA" lettering in zano-logo.png.
+/* gpui samples images bilinearly from a single mip level, so a raster much
+ * larger than its on-screen size aliases (jagged edges) when scaled down.
+ * Brand artwork is therefore rasterized at exactly its device-pixel width
+ * for the window's scale factor. Rasterizing runs on gpui's background
+ * executor through the asset cache, which also keeps one texture per
+ * artwork and width. */
+
+/// Asset-cache key: one artwork at one device width.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct BrandRasterKey {
+    name: &'static str,
+    svg: &'static [u8],
+    device_width: u32,
+}
+
+enum BrandRaster {}
+
+impl Asset for BrandRaster {
+    type Source = BrandRasterKey;
+    type Output = Result<Arc<RenderImage>, ImageCacheError>;
+
+    fn load(
+        key: Self::Source,
+        cx: &mut App,
+    ) -> impl std::future::Future<Output = Self::Output> + Send + 'static {
+        let renderer = cx.svg_renderer();
+        async move { raster(key.svg, key.device_width, &renderer) }
+    }
+}
+
+/// Rasterize `svg` at `device_width` device pixels (aspect preserved).
+pub(crate) fn raster(
+    svg: &[u8],
+    device_width: u32,
+    renderer: &SvgRenderer,
+) -> Result<Arc<RenderImage>, ImageCacheError> {
+    let parsed = renderer.parse_svg(svg)?;
+    let width = DevicePixels(device_width as i32);
+    Ok(renderer.render_parsed(&parsed, SvgSize::Size(size(width, width)))?)
+}
+
+/// Brand artwork fitted into `width` x `height` without distortion, rendered
+/// pixel-exact for the window's scale factor.
+fn brand_image(art: &'static Artwork, width: Pixels, height: Pixels) -> Img {
+    let fitted = width.min(height * art.aspect);
+    img(ImageSource::Custom(Arc::new(move |window, cx| {
+        let key = BrandRasterKey {
+            name: art.name,
+            svg: art.svg,
+            device_width: (f32::from(fitted) * window.scale_factor()).round().max(1.) as u32,
+        };
+        window.use_asset::<BrandRaster>(&key, cx)
+    })))
+    .w(width)
+    .h(height)
+    .flex_shrink_0()
+    .object_fit(ObjectFit::Contain)
+}
+
+// The "ZA" lettering in the Zano logo.
 const ZANO_ACCENT: u32 = 0x76f6f5;
 
 pub(crate) const ZANO_GITHUB: &str = "https://github.com/zano-systems";
@@ -169,37 +258,29 @@ pub(crate) fn help_text(browser: bool) -> String {
         .join(" ")
 }
 
-/// The brand mark: a lens with a runtime pulse leaving it, on a dark tile.
-pub(crate) fn mark(size: Pixels) -> Div {
-    let inner = size * 0.82;
-    let inset = (size - inner) / 2.;
-    let layer = |path: &'static str, color: u32| {
-        svg()
-            .path(path)
-            .absolute()
-            .top(inset)
-            .left(inset)
-            .size(inner)
-            .text_color(rgb(color))
-    };
-    div()
-        .size(size)
-        .flex_shrink_0()
-        .relative()
-        .rounded(size * 0.23)
-        .bg(rgb(MARK_BG))
-        .child(layer(MARK_LAYERS[0].0, MARK_LENS))
-        .child(layer(MARK_LAYERS[1].0, MARK_PULSE))
+/// The gradient brand mark, centred in a `size` square.
+pub(crate) fn mark(size: Pixels) -> Img {
+    brand_image(&MARK, size, size)
 }
 
-/// The Zano Systems logo tile, decoded once.
+/// The silver brand mark for the collapsed sidebar rail, in a `size` square.
+pub(crate) fn rail_mark(size: Pixels) -> Img {
+    brand_image(&MARK_SILVER, size, size)
+}
+
+/// The full logotype for the expanded sidebar, at the given width.
+pub(crate) fn logo(width: Pixels) -> Img {
+    brand_image(&LOGO_WHITE, width, width / LOGO_WHITE.aspect)
+}
+
+/// The Z-less wordmark for the About lockup, at the given width.
+fn wordmark(width: Pixels) -> Img {
+    brand_image(&WORDMARK_WHITE, width, width / WORDMARK_WHITE.aspect)
+}
+
+/// The Zano Systems logo tile.
 fn zano_logo(size: Pixels) -> Img {
-    static LOGO: LazyLock<Arc<Image>> =
-        LazyLock::new(|| Arc::new(Image::from_bytes(ImageFormat::Png, ZANO_LOGO_PNG.to_vec())));
-    img(LOGO.clone())
-        .size(size)
-        .flex_shrink_0()
-        .rounded(size * 0.23)
+    brand_image(&ZANO_LOGO, size, size).rounded(size * 0.23)
 }
 
 /// Sidebar attribution, outside the scrolling navigation and session panel.
@@ -461,22 +542,18 @@ pub(crate) fn open_about(window: &mut Window, cx: &mut App) {
                 .gap_5()
                 .child(
                     div()
+                        .debug_selector(|| "about-brand".into())
                         .flex()
+                        .flex_col()
                         .items_center()
-                        .gap_4()
-                        .child(mark(px(56.)))
+                        .gap_3()
+                        .child(mark(px(64.)).debug_selector(|| "about-brand-mark".into()))
+                        .child(wordmark(px(150.)).debug_selector(|| "about-brand-wordmark".into()))
                         .child(
-                            div()
-                                .flex()
-                                .flex_col()
-                                .gap_0p5()
-                                .child(div().text_lg().font_semibold().child("ZView GUI"))
-                                .child(
-                                    div()
-                                        .text_sm()
-                                        .text_color(rgb(MUTED))
-                                        .child(format!("Version {}", env!("CARGO_PKG_VERSION"))),
-                                ),
+                            div().text_sm().text_color(rgb(MUTED)).child(format!(
+                                "ZView GUI · Version {}",
+                                env!("CARGO_PKG_VERSION")
+                            )),
                         ),
                 )
                 .child(div().text_sm().child(

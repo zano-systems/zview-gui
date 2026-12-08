@@ -79,6 +79,8 @@ const MUTED: u32 = theme::PALETTE.muted;
 const PURPLE: u32 = theme::PALETTE.accent;
 const GREEN: u32 = theme::PALETTE.ok;
 const BLUE: u32 = theme::PALETTE.info;
+/// Width of the logotype in the expanded sidebar header.
+const SIDEBAR_LOGO_WIDTH: f32 = 176.;
 
 #[cfg(test)]
 use help::help_text;
@@ -874,29 +876,28 @@ impl ThreadsApp {
                             .debug_selector(|| "sidebar-brand-row".into())
                             .w_full()
                             .flex()
+                            .flex_col()
                             .items_center()
-                            .justify_center()
-                            .gap_2()
-                            .child(
-                                help::mark(px(if self.collapsed { 28. } else { 36. }))
-                                    .debug_selector(|| "sidebar-brand-mark".into()),
-                            )
+                            .gap_1()
+                            .when(self.collapsed, |el| {
+                                el.child(
+                                    help::rail_mark(px(28.))
+                                        .debug_selector(|| "sidebar-brand-mark".into()),
+                                )
+                            })
                             .when(!self.collapsed, |el| {
                                 el.child(
+                                    help::logo(px(SIDEBAR_LOGO_WIDTH))
+                                        .debug_selector(|| "sidebar-brand-logo".into()),
+                                )
+                                .child(
                                     div()
-                                        .debug_selector(|| "sidebar-brand-text".into())
-                                        .min_w_0()
-                                        .flex()
-                                        .flex_col()
-                                        .child(div().font_semibold().child("ZView"))
-                                        .child(
-                                            div()
-                                                .debug_selector(|| "sidebar-brand-subtitle".into())
-                                                .text_xs()
-                                                .truncate()
-                                                .text_color(rgb(MUTED))
-                                                .child("Zephyr runtime inspector"),
-                                        ),
+                                        .debug_selector(|| "sidebar-brand-subtitle".into())
+                                        .max_w_full()
+                                        .text_xs()
+                                        .truncate()
+                                        .text_color(rgb(MUTED))
+                                        .child("Zephyr runtime inspector"),
                                 )
                             }),
                     ),
