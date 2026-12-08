@@ -1,5 +1,6 @@
+use crate::theme::palette;
 use crate::{
-    BORDER, CARD, GREEN, MUTED, PURPLE, ThreadsApp,
+    ThreadsApp,
     heap_map::{self, ChunkMap},
     model::{self, ChartSeries, Frame, HeapKey},
     time_series_chart::TimeSeriesChart,
@@ -7,8 +8,6 @@ use crate::{
 use gpui_kit::component::{StyledExt, progress::Progress, tooltip::Tooltip};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
-
-const FRAGMENTATION_RED: u32 = crate::theme::PALETTE.error;
 
 fn usage_history(frames: &[Frame], current: usize, key: &HeapKey) -> (ChartSeries, f64) {
     let series = model::chart_series(frames, current, |frame| {
@@ -38,7 +37,12 @@ fn field(title: &'static str, value: String) -> impl IntoElement {
         .flex()
         .flex_col()
         .gap_1()
-        .child(div().text_xs().text_color(rgb(MUTED)).child(title))
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(palette().muted))
+                .child(title),
+        )
         .child(crate::layout::note(title, value).text_sm())
 }
 
@@ -60,11 +64,11 @@ impl ThreadsApp {
         let waiters = heap.and_then(|h| h.waiters.as_deref());
         let fill = heap.and_then(|h| h.percent());
         let color = if heap.is_some_and(|h| h.total() > 0 && h.free_bytes == 0) {
-            crate::theme::PALETTE.error
+            palette().error
         } else if waiters.is_some_and(|w| !w.is_empty()) {
-            crate::theme::PALETTE.warn
+            palette().warn
         } else {
-            GREEN
+            palette().ok
         };
         let (series, maximum) = usage_history(&history, current, key);
         let series = series.with_playhead(self.playback_time(cx));
@@ -99,7 +103,7 @@ impl ThreadsApp {
                 .p_2().flex_shrink_0().child(crate::layout::note("heap-absent-note",
                     "This heap is not present in the selected frame. Current values are not carried forward."))))
             .child(div().debug_selector(|| "heap-summary".into()).flex().flex_wrap().flex_shrink_0()
-                .gap_3().p_3().rounded_lg().border_1().border_color(rgb(BORDER)).bg(rgb(CARD))
+                .gap_3().p_3().rounded_lg().border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface))
                 .child(field("Name", key.name.clone()))
                 .child(field("Address", format!("0x{:08x}", key.address)))
                 .child(field("Allocated", bytes(heap.map(|h| h.allocated_bytes))))
@@ -108,33 +112,33 @@ impl ThreadsApp {
                 .child(field("Peak allocated", bytes(heap.and_then(|h| h.max_allocated_bytes))))
                 .child(field("Waiting threads", waiters.map(|w| w.len().to_string()).unwrap_or_else(|| "—".into())))
                 .child(div().w_full().flex().flex_col().gap_2()
-                    .child(div().text_xs().text_color(rgb(MUTED)).child(
+                    .child(div().text_xs().text_color(rgb(palette().muted)).child(
                         fill.map(|v| format!("{v:.1}% allocated")).unwrap_or_else(|| "Usage ratio unavailable".into())))
                     .child(Progress::new("heap-capacity").value(fill.unwrap_or(0.) as f32).color(rgb(color)).h(px(6.)))))
             .when_some(map_note, |el, note| el.child(crate::layout::note("live-heap-map-status", note)))
             .child(heap_map::view(&self.heap_map_states, key, chunks, map_frame, window, cx))
             .child(div().flex().flex_1().min_h_0().gap_3()
                 .child(div().debug_selector(|| "heap-history".into()).flex_1().min_w_0().min_h_0()
-                    .p_3().rounded_lg().border_1().border_color(rgb(BORDER)).bg(rgb(CARD)).flex().flex_col().gap_1()
+                    .p_3().rounded_lg().border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface)).flex().flex_col().gap_1()
                     .child(div().flex().flex_shrink_0().items_center().gap_2()
                         .child(div().text_sm().font_semibold().flex_shrink_0().child("Allocated bytes"))
                         .child(crate::layout::note("heap-history-scale", format!("0–{maximum:.0} B · capacity through selected frame")).flex_1()))
                     .child(div().debug_selector(|| "heap-allocated-plot".into()).flex_1().min_h_0().child(
-                        TimeSeriesChart::count("heap-allocated", series, rgb(PURPLE).into(), maximum)))
+                        TimeSeriesChart::count("heap-allocated", series, rgb(palette().accent).into(), maximum)))
                     .child(crate::layout::note("heap-history-caption", caption)))
                 .child(div().debug_selector(|| "heap-fragmentation-history".into()).flex_1().min_w_0().min_h_0()
-                    .p_3().rounded_lg().border_1().border_color(rgb(BORDER)).bg(rgb(CARD)).flex().flex_col().gap_1()
+                    .p_3().rounded_lg().border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface)).flex().flex_col().gap_1()
                     .child(div().id("heap-fragmentation-heading").flex().flex_shrink_0().items_center().justify_between().gap_2()
                         .tooltip(|window, cx| Tooltip::new(
                             "Fragmentation = 100 × (1 − largest free chunk / total free map bytes). Zero when no map bytes are free. Missing or invalid maps are unavailable."
                         ).build(window, cx))
                         .child(div().text_sm().font_semibold().child("Fragmentation ratio"))
                         .child(crate::layout::note("heap-fragmentation-value", format!("{} · 0–100%", model::percent(fragmentation)))
-                            .text_color(rgb(FRAGMENTATION_RED))))
+                            .text_color(rgb(palette().error))))
                     .child(div().debug_selector(|| "heap-fragmentation-plot".into()).flex_1().min_h_0().child(
-                        TimeSeriesChart::new("heap-fragmentation", fragmentation_series, rgb(FRAGMENTATION_RED).into()))))
+                        TimeSeriesChart::new("heap-fragmentation", fragmentation_series, rgb(palette().error).into()))))
                 .child(div().debug_selector(|| "heap-wait-queue".into()).w(px(180.)).flex_shrink_0().min_h_0().p_3().rounded_lg().border_1()
-                    .border_color(rgb(BORDER)).bg(rgb(CARD)).flex().flex_col().gap_2()
+                    .border_color(rgb(palette().border)).bg(rgb(palette().surface)).flex().flex_col().gap_2()
                     .child(div().text_sm().font_semibold().child("Waiting threads"))
                     .child(crate::wait_queue::threads("heap", waiters, crate::wait_queue::Layout::Vertical))))
     }

@@ -1,4 +1,5 @@
 use super::{Screen, ThreadsApp, apply_theme, bind_keys};
+use crate::theme::palette;
 use gpui::{AppContext, Entity, Modifiers, TestAppContext, VisualTestContext, px, size};
 use gpui_kit::component::{Root, WindowExt};
 use gpui_kit::init;
@@ -623,33 +624,59 @@ fn heap_maps_render_legacy_empty_invalid_and_narrow_layouts(cx: &mut TestAppCont
 }
 
 #[gpui_kit::test]
+fn window_appearance_switches_palette_and_toolkit_theme(cx: &mut TestAppContext) {
+    use crate::theme::{self, Appearance};
+    use gpui_kit::component::ActiveTheme;
+    let (_app, mut cx) = setup(cx);
+    // The test window reports a light appearance.
+    assert_eq!(theme::appearance(), Appearance::Light);
+    cx.update(|window, cx| {
+        gpui_kit::component::Theme::update(cx, |theme| theme.font_family = "Brand Test".into());
+        for (appearance, palette) in [
+            (Appearance::Dark, &theme::DARK),
+            (Appearance::Light, &theme::LIGHT),
+        ] {
+            assert!(super::sync_appearance(appearance, cx));
+            assert!(
+                !super::sync_appearance(appearance, cx),
+                "no-op when unchanged"
+            );
+            let current = cx.theme();
+            assert_eq!(current.mode.is_dark(), appearance.is_dark());
+            assert_eq!(current.colors.background, gpui::rgb(palette.bg).into());
+            assert_eq!(current.colors.foreground, gpui::rgb(palette.fg).into());
+            assert_eq!(current.colors.primary, gpui::rgb(palette.accent).into());
+            assert_eq!(current.font_family.as_ref(), "Brand Test");
+            window.draw(cx).clear(cx);
+        }
+    });
+}
+
+#[gpui_kit::test]
 fn controls_and_popup_use_the_app_palette(cx: &mut TestAppContext) {
     use gpui_kit::component::ActiveTheme;
     let (_app, mut cx) = setup(cx);
     cx.update(|window, cx| {
         let theme = cx.theme();
-        assert_eq!(theme.colors.button, gpui::rgb(super::CARD).into());
-        assert_eq!(
-            theme.colors.button_hover,
-            gpui::rgb(crate::theme::PALETTE.hover).into()
-        );
+        assert_eq!(theme.colors.button, gpui::rgb(palette().surface).into());
+        assert_eq!(theme.colors.button_hover, gpui::rgb(palette().hover).into());
         assert_eq!(
             theme.colors.button_active,
-            gpui::rgb(crate::theme::PALETTE.active).into()
+            gpui::rgb(palette().active).into()
         );
-        assert_eq!(theme.colors.input, gpui::rgb(super::BORDER).into());
-        assert_eq!(theme.colors.ring, gpui::rgb(super::PURPLE).into());
+        assert_eq!(theme.colors.input, gpui::rgb(palette().border).into());
+        assert_eq!(theme.colors.ring, gpui::rgb(palette().accent).into());
         assert_eq!(
             theme.tokens.button.background,
-            gpui::Background::from(gpui::rgb(super::CARD))
+            gpui::Background::from(gpui::rgb(palette().surface))
         );
         assert_eq!(
             theme.tokens.popover.background,
-            gpui::Background::from(gpui::rgb(super::CARD))
+            gpui::Background::from(gpui::rgb(palette().surface))
         );
         assert_eq!(
             theme.tokens.accent.background,
-            gpui::Background::from(gpui::rgb(crate::theme::PALETTE.active))
+            gpui::Background::from(gpui::rgb(palette().active))
         );
         window.draw(cx).clear(cx);
     });

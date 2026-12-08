@@ -1,5 +1,6 @@
+use crate::theme::palette;
 use crate::{
-    BORDER, CARD, GREEN, MUTED, ThreadsApp,
+    ThreadsApp,
     kernel_model::MemorySlabKey,
     model::{self, ChartSeries, Frame},
     time_series_chart::TimeSeriesChart,
@@ -40,7 +41,12 @@ fn field(title: &'static str, value: String) -> impl IntoElement {
         .flex()
         .flex_col()
         .gap_1()
-        .child(div().text_xs().text_color(rgb(MUTED)).child(title))
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(palette().muted))
+                .child(title),
+        )
         .child(crate::layout::note(title, value).text_sm())
 }
 
@@ -57,11 +63,11 @@ impl ThreadsApp {
             matches!((slab.num_used, slab.num_blocks), (Some(u), Some(n)) if n > 0 && u >= n)
         });
         let color = if exhausted {
-            crate::theme::PALETTE.error
+            palette().error
         } else if waiters.is_some_and(|names| !names.is_empty()) {
-            crate::theme::PALETTE.warn
+            palette().warn
         } else {
-            GREEN
+            palette().ok
         };
         let (series, maximum) = usage_history(&history, current, key);
         let series = series.with_playhead(self.playback_time(cx));
@@ -88,10 +94,10 @@ impl ThreadsApp {
             .child(div().flex_shrink_0().text_lg().font_semibold().child("Memory slab details"))
             .when(slab.is_none(), |el| el.child(
                 div().debug_selector(|| "slab-absent".into()).p_2().flex_shrink_0().rounded_lg()
-                    .border_1().border_color(rgb(BORDER)).child(crate::layout::note("slab-absent-note",
+                    .border_1().border_color(rgb(palette().border)).child(crate::layout::note("slab-absent-note",
                         "This memory slab is not present in the selected frame. Move to another frame or return to Kernel objects. Current values are not carried forward."))))
             .child(div().debug_selector(|| "slab-summary".into()).flex().flex_wrap().flex_shrink_0()
-                .gap_3().p_3().rounded_lg().border_1().border_color(rgb(BORDER)).bg(rgb(CARD))
+                .gap_3().p_3().rounded_lg().border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface))
                 .child(field("Name", key.name.clone()))
                 .child(field("Address", format!("0x{:08x}", key.address)))
                 .child(field("Blocks in use", count(slab.and_then(|s| s.num_used))))
@@ -105,29 +111,29 @@ impl ThreadsApp {
                         "slab-capacity-known".into()
                     } else {
                         "slab-capacity-unavailable".into()
-                    }).text_xs().text_color(rgb(MUTED)).child(
+                    }).text_xs().text_color(rgb(palette().muted)).child(
                         fill.map(|value| format!("{value:.1}% of block capacity"))
                             .unwrap_or_else(|| "— · Usage ratio unavailable".into())))
                     .child(div().debug_selector(|| "slab-capacity-track".into()).w_full().h(px(6.)).flex_shrink_0().child(
                         Progress::new("slab-capacity")
                             .value(fill.unwrap_or(0.).clamp(0., 100.) as f32)
-                            .color(rgb(if fill.is_some() { color } else { MUTED }))
+                            .color(rgb(if fill.is_some() { color } else { palette().muted }))
                             .accessibility_label(fill.map(|value| format!("Blocks in use: {value:.1}% of capacity"))
                                 .unwrap_or_else(|| "Block usage ratio unavailable".into()))
                             .h(px(6.))))))
             .child(div().flex().flex_1().min_h_0().gap_3()
                 .child(div().debug_selector(|| "slab-history".into()).flex_1().min_w_0().min_h_0()
-                    .p_3().rounded_lg().border_1().border_color(rgb(BORDER)).bg(rgb(CARD)).flex().flex_col().gap_2()
+                    .p_3().rounded_lg().border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface)).flex().flex_col().gap_2()
                     .child(div().flex().items_center().gap_2()
                         .child(div().text_sm().font_semibold().child("Blocks in use"))
                         .child(crate::layout::info("slab-info", "About memory slab history",
                             "Sampled block counts, not individual allocation/free events. Peak is the target-reported high-water mark when tracked. Missing readings break the history line.")))
-                    .child(div().text_xs().text_color(rgb(MUTED)).child(scale))
+                    .child(div().text_xs().text_color(rgb(palette().muted)).child(scale))
                     .child(div().debug_selector(|| "slab-usage-plot".into()).flex_1().min_h_0()
                         .child(TimeSeriesChart::count("slab-usage", series, rgb(color).into(), maximum)))
-                    .child(div().text_xs().text_color(rgb(MUTED)).child(caption)))
+                    .child(div().text_xs().text_color(rgb(palette().muted)).child(caption)))
                 .child(div().debug_selector(|| "slab-wait-queue".into()).w(px(200.)).flex_shrink_0().min_h_0()
-                    .p_3().rounded_lg().border_1().border_color(rgb(BORDER)).bg(rgb(CARD)).flex().flex_col().gap_2()
+                    .p_3().rounded_lg().border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface)).flex().flex_col().gap_2()
                     .child(div().text_sm().font_semibold().child("Waiting threads"))
                     .child(crate::wait_queue::threads("slab", waiters, crate::wait_queue::Layout::Vertical))))
     }

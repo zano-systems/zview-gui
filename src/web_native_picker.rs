@@ -1,6 +1,7 @@
 //! Rust browse controls request the local machine's system dialog, never a custom file list.
 use super::*;
 use crate::adapter_protocol::{FileChoice, PickerKind};
+use crate::theme::palette;
 
 impl Draft {
     fn path_input(&self, kind: PickerKind) -> &Entity<InputState> {
@@ -34,7 +35,12 @@ impl ThreadsApp {
             .flex_col()
             .gap_1()
             .min_w_0()
-            .child(div().text_xs().text_color(rgb(MUTED)).child(label))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(palette().muted))
+                    .child(label),
+            )
             .child(
                 Input::new(self.adapter.draft.path_input(kind))
                     .aria_label(label)

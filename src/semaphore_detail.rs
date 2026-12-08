@@ -1,5 +1,6 @@
+use crate::theme::palette;
 use crate::{
-    BORDER, CARD, GREEN, MUTED, ThreadsApp,
+    ThreadsApp,
     kernel_model::SemaphoreKey,
     model::{self, ChartSeries, Frame},
     step_area_chart::StepAreaChart,
@@ -25,9 +26,9 @@ impl ThreadsApp {
             self.history_frames(crate::live_history::Key::Semaphore(key.clone()));
         let waiters = sem.and_then(|sem| sem.object.waiters.as_deref());
         let color = if waiters.is_some_and(|names| !names.is_empty()) {
-            crate::theme::PALETTE.warn
+            palette().warn
         } else {
-            GREEN
+            palette().ok
         };
         let series = count_history(&history, current, key).with_playhead(self.playback_time(cx));
         let waiting_history = model::chart_series(&history, current, |frame| {
@@ -51,7 +52,7 @@ impl ThreadsApp {
             .flex().flex_col().flex_1().min_h_0().gap_3()
             .child(div().flex_shrink_0().text_lg().font_semibold().child("Semaphore details"))
             .child(div().debug_selector(|| "semaphore-summary".into()).flex().flex_wrap()
-                .flex_shrink_0().gap_3().p_3().rounded_lg().border_1().border_color(rgb(BORDER)).bg(rgb(CARD))
+                .flex_shrink_0().gap_3().p_3().rounded_lg().border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface))
                 .child(field("Name", key.name.clone()))
                 .child(field("Address", format!("0x{:08x}", key.address)))
                 .child(field("Count", sem.and_then(|sem| sem.count).map(|count| count.to_string()).unwrap_or_else(|| "—".into())))
@@ -67,25 +68,25 @@ impl ThreadsApp {
             .child(div().flex().items_stretch().flex_1().min_h_0().gap_3()
                 .child(div().debug_selector(|| "semaphore-history".into())
                     .flex_1().min_w_0().min_h_0().p_3().rounded_lg()
-                    .border_1().border_color(rgb(BORDER)).bg(rgb(CARD))
+                    .border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface))
                     .flex().flex_col().gap_2()
                     .child(div().flex().items_center().gap_2()
                         .child(div().text_sm().font_semibold().child("Available tokens & wait queue"))
                         .child(crate::layout::info("semaphore-info", "About semaphore history",
                             "Sample-and-hold: each value is held until the next captured timestamp, not the exact operation time. Gaps start at missing readings. Negative positions encode waiter counts, not negative tokens. No persistent dots or future readings are drawn.")))
-                    .child(div().text_xs().text_color(rgb(MUTED)).child(scale))
+                    .child(div().text_xs().text_color(rgb(palette().muted)).child(scale))
                     .child(div().flex().flex_wrap().gap_4().text_xs()
-                        .child(div().text_color(rgb(MUTED)).child("Above zero · Available tokens"))
-                        .child(div().text_color(rgb(crate::theme::PALETTE.error)).child("Below zero · Waiting threads"))
-                        .child(div().text_color(rgb(GREEN)).child("Green · Full"))
-                        .child(div().text_color(rgb(crate::theme::PALETTE.warn)).child("Yellow · Tokens available"))
-                        .child(div().text_color(rgb(crate::theme::PALETTE.error)).child("Red · Empty")))
+                        .child(div().text_color(rgb(palette().muted)).child("Above zero · Available tokens"))
+                        .child(div().text_color(rgb(palette().error)).child("Below zero · Waiting threads"))
+                        .child(div().text_color(rgb(palette().ok)).child("Green · Full"))
+                        .child(div().text_color(rgb(palette().warn)).child("Yellow · Tokens available"))
+                        .child(div().text_color(rgb(palette().error)).child("Red · Empty")))
                     .child(div().debug_selector(|| "semaphore-count-plot".into()).flex_1().min_h_0()
                         .child(StepAreaChart::new(series, waiting_history, limits)))
-                    .child(div().text_xs().text_color(rgb(MUTED)).child(caption)))
+                    .child(div().text_xs().text_color(rgb(palette().muted)).child(caption)))
                 .child(div().debug_selector(|| "semaphore-wait-queue".into())
                     .w(px(200.)).min_h_0().flex_shrink_0().p_3().rounded_lg()
-                    .border_1().border_color(rgb(BORDER)).bg(rgb(CARD))
+                    .border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface))
                     .flex().flex_col().gap_3()
                     .child(div().text_sm().font_semibold().child("Wait queue"))
                     .child(crate::wait_queue::threads("semaphore", waiters, crate::wait_queue::Layout::Vertical))))
@@ -99,7 +100,12 @@ fn field(title: &'static str, value: String) -> impl IntoElement {
         .flex()
         .flex_col()
         .gap_1()
-        .child(div().text_xs().text_color(rgb(MUTED)).child(title))
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(palette().muted))
+                .child(title),
+        )
         .child(crate::layout::note(title, value).text_sm())
 }
 

@@ -1,5 +1,6 @@
+use crate::theme::palette;
 use crate::{
-    BORDER, CARD, GREEN, MUTED, ThreadsApp,
+    ThreadsApp,
     kernel_model::{MutexKey, MutexState},
     model::{self, ChartSeries, Frame},
     step_area_chart::StepAreaChart,
@@ -18,10 +19,10 @@ fn state_label(state: MutexState) -> &'static str {
 
 fn state_color(state: MutexState) -> u32 {
     match state {
-        MutexState::Free => GREEN,
-        MutexState::Locked => crate::theme::PALETTE.warn,
-        MutexState::Contended => crate::theme::PALETTE.error,
-        MutexState::Unknown => MUTED,
+        MutexState::Free => palette().ok,
+        MutexState::Locked => palette().warn,
+        MutexState::Contended => palette().error,
+        MutexState::Unknown => palette().muted,
     }
 }
 
@@ -54,7 +55,12 @@ fn field(title: &'static str, value: String) -> impl IntoElement {
         .flex()
         .flex_col()
         .gap_1()
-        .child(div().text_xs().text_color(rgb(MUTED)).child(title))
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(palette().muted))
+                .child(title),
+        )
         .child(crate::layout::note(title, value).text_sm())
 }
 
@@ -86,30 +92,34 @@ fn chart_card(chart: StepAreaChart, caption: String) -> impl IntoElement {
                 .text_xs()
                 .child(
                     div()
-                        .text_color(rgb(crate::PURPLE))
+                        .text_color(rgb(palette().accent))
                         .child("Above zero · Recursive lock depth"),
                 )
                 .child(
                     div()
-                        .text_color(rgb(crate::theme::PALETTE.error))
+                        .text_color(rgb(palette().error))
                         .child("Below zero · Waiting threads"),
                 )
-                .child(div().text_color(rgb(GREEN)).child("Zero line · Free"))
                 .child(
                     div()
-                        .text_color(rgb(crate::theme::PALETTE.error))
+                        .text_color(rgb(palette().ok))
+                        .child("Zero line · Free"),
+                )
+                .child(
+                    div()
+                        .text_color(rgb(palette().error))
                         .child("Zero line · Held"),
                 )
                 .child(
                     div()
-                        .text_color(rgb(MUTED))
+                        .text_color(rgb(palette().muted))
                         .child("Neutral · Ownership unknown"),
                 ),
         )
         .child(
             div()
                 .text_xs()
-                .text_color(rgb(MUTED))
+                .text_color(rgb(palette().muted))
                 .child("Dashed vertical markers indicate an owner change · no count limit"),
         )
         .child(
@@ -119,7 +129,12 @@ fn chart_card(chart: StepAreaChart, caption: String) -> impl IntoElement {
                 .min_h_0()
                 .child(chart),
         )
-        .child(div().text_xs().text_color(rgb(MUTED)).child(caption))
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(palette().muted))
+                .child(caption),
+        )
 }
 
 impl ThreadsApp {
@@ -167,11 +182,11 @@ impl ThreadsApp {
                 .child(crate::layout::info("mutex-info", "About mutex history",
                     "Sample-and-hold until the next captured timestamp, not the exact lock/unlock time. Negative positions encode waiter counts, not negative depth. Missing readings break each area independently. No future readings are drawn.")))
             .child(div().debug_selector(|| "mutex-summary".into()).flex().flex_wrap().flex_shrink_0()
-                .gap_3().p_3().rounded_lg().border_1().border_color(rgb(BORDER)).bg(rgb(CARD))
+                .gap_3().p_3().rounded_lg().border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface))
                 .child(field("Name", key.name.clone()))
                 .child(field("Address", format!("0x{:08x}", key.address)))
                 .child(div().debug_selector(|| "mutex-state".into()).min_w(px(160.)).flex_1().flex().flex_col().gap_2()
-                    .child(div().text_xs().text_color(rgb(MUTED)).child("State"))
+                    .child(div().text_xs().text_color(rgb(palette().muted)).child("State"))
                     .child(div().flex().items_center().gap_2()
                         .child(state_icon(state)).child(div().text_sm().child(status))))
                 .child(field("Lock depth", mutex.and_then(|m| m.lock_count)
@@ -180,10 +195,10 @@ impl ThreadsApp {
                 .child(field("Waiting threads", waiters.map(|w| w.len().to_string()).unwrap_or_else(|| "—".into()))))
             .child(div().flex().flex_1().min_h_0().items_stretch().gap_3()
             .child(div().debug_selector(|| "mutex-history".into()).flex_1().min_w_0().min_h_0().flex().flex_col().gap_2()
-                .p_3().rounded_lg().border_1().border_color(rgb(BORDER)).bg(rgb(CARD))
+                .p_3().rounded_lg().border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface))
                 .child(chart_card(chart, caption)))
             .child(div().debug_selector(|| "mutex-wait-queue".into()).w(px(200.)).min_h_0().flex_shrink_0().flex().flex_col().gap_3()
-                .p_3().rounded_lg().border_1().border_color(rgb(BORDER)).bg(rgb(CARD))
+                .p_3().rounded_lg().border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface))
                 .child(div().text_sm().font_semibold().child("Wait queue"))
                 .child(crate::wait_queue::threads("mutex", waiters, crate::wait_queue::Layout::Vertical))))
     }

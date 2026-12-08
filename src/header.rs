@@ -1,5 +1,6 @@
 //! Shared application header; native supplies OS controls through its TitleBar.
 use super::*;
+use crate::theme::palette;
 
 pub(super) const HEIGHT: Pixels = px(32.);
 
@@ -41,7 +42,7 @@ impl ThreadsApp {
                             .w(px(1.))
                             .h_full()
                             .flex_shrink_0()
-                            .bg(rgb(BORDER)),
+                            .bg(rgb(palette().border)),
                     ),
             )
             .child(
@@ -106,9 +107,9 @@ impl ThreadsApp {
             .h(HEIGHT)
             .flex_shrink_0()
             .flex()
-            .bg(rgb(CARD))
+            .bg(rgb(palette().surface))
             .border_b_1()
-            .border_color(rgb(BORDER))
+            .border_color(rgb(palette().border))
             .child(self.header_content(px(12.), cx))
     }
 }

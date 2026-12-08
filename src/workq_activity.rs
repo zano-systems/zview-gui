@@ -1,6 +1,6 @@
 //! Sampled work-queue state, time-weighted busy estimates, and activity strip.
+use crate::theme::palette;
 use crate::{
-    BORDER, CARD, MUTED,
     kernel_model::{WorkQueue, WorkQueueKey},
     layout,
     model::{self, ChartSeries, Frame},
@@ -13,9 +13,6 @@ use gpui_kit::component::{
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 use std::{cell::Cell, collections::HashMap, rc::Rc};
-
-pub(super) const ACTIVE: u32 = crate::theme::PALETTE.warn;
-pub(super) const BACKLOG: u32 = crate::theme::PALETTE.error;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Activity {
@@ -109,24 +106,24 @@ impl Pressure {
     }
     pub fn color(self) -> Option<u32> {
         match self {
-            Self::Active => Some(ACTIVE),
-            Self::Backlog => Some(BACKLOG),
+            Self::Active => Some(palette().warn),
+            Self::Backlog => Some(palette().error),
             _ => None,
         }
     }
     pub fn palette(self) -> (u32, u32, u32) {
         match self {
             Self::Active => (
-                crate::theme::PALETTE.tag_active_bg,
-                ACTIVE,
-                crate::theme::PALETTE.tag_active_border,
+                palette().tag_active_bg,
+                palette().warn,
+                palette().tag_active_border,
             ),
             Self::Backlog => (
-                crate::theme::PALETTE.tag_backlog_bg,
-                BACKLOG,
-                crate::theme::PALETTE.tag_backlog_border,
+                palette().tag_backlog_bg,
+                palette().error,
+                palette().tag_backlog_border,
             ),
-            _ => (crate::theme::PALETTE.tag_idle_bg, MUTED, BORDER),
+            _ => (palette().tag_idle_bg, palette().muted, palette().border),
         }
     }
 }
@@ -465,7 +462,7 @@ impl Plot for Strip {
                                 point(x, rect.top()),
                                 size(px(1.).min(rect.right() - x), rect.size.height),
                             ),
-                            rgb(crate::theme::PALETTE.chart_edge),
+                            rgb(palette().chart_edge),
                         ));
                         x += px(6.);
                     }
@@ -484,7 +481,7 @@ impl Plot for Strip {
                     .unwrap()
                     .pressure
                     .color()
-                    .unwrap_or(MUTED);
+                    .unwrap_or(palette().muted);
                 window.paint_quad(fill(
                     Bounds::new(
                         point(x.min(bounds.right() - px(1.)), bounds.top()),
@@ -610,7 +607,7 @@ pub(super) fn view(
         cx,
     );
     div().debug_selector(||"workq-activity".into()).flex().flex_col().flex_shrink_0().min_w_0().gap_1()
-        .p_3().rounded_lg().border_1().border_color(rgb(BORDER)).bg(rgb(CARD))
+        .p_3().rounded_lg().border_1().border_color(rgb(palette().border)).bg(rgb(palette().surface))
         .child(div().flex().items_center().justify_between().gap_2()
             .child(div().flex().items_center().gap_3()
                 .child(div().debug_selector(|| "workq-activity-heading".into())
@@ -632,7 +629,8 @@ pub(super) fn view(
 
 #[cfg(test)]
 mod tests {
-    use super::{ACTIVE, Activity, BACKLOG, History, Pressure, TimeViewport, observed_busy};
+    use super::{Activity, History, Pressure, TimeViewport, observed_busy};
+    use crate::theme::palette;
     use crate::{kernel_model::WorkQueueKey, model, zoom_strip::Viewport};
 
     #[test]
@@ -728,8 +726,8 @@ mod tests {
         q.flags = None;
         assert_eq!(Activity::from_queue(Some(q)), Activity::Unknown);
         assert_eq!(Activity::from_queue(None), Activity::Unknown);
-        assert_eq!(Pressure::Active.color(), Some(ACTIVE));
-        assert_eq!(Pressure::Backlog.color(), Some(BACKLOG));
+        assert_eq!(Pressure::Active.color(), Some(palette().warn));
+        assert_eq!(Pressure::Backlog.color(), Some(palette().error));
         assert_eq!(Pressure::Clear.color(), None);
     }
     #[test]

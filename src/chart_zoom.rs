@@ -1,5 +1,6 @@
 //! Shared trailing-time viewport and wheel interaction for both plot renderers.
 use crate::model::ChartSeries;
+use crate::theme::palette;
 use gpui_kit::component::{
     Icon, IconName, Sizable,
     button::{Button, ButtonVariants},
@@ -122,7 +123,7 @@ pub(super) fn wrap(
                             )
                         })
                         .text_xs()
-                        .text_color(rgb(crate::MUTED))
+                        .text_color(rgb(palette().muted))
                         .child(
                             if let Some(domain) = live {
                                 live_duration(domain)

@@ -1,5 +1,6 @@
 //! Sample-and-hold areas for independent nonnegative counts above/below zero.
 use crate::model::ChartSeries;
+use crate::theme::palette;
 use gpui_kit::component::{
     ActiveTheme,
     plot::{
@@ -10,14 +11,15 @@ use gpui_kit::component::{
 };
 use gpui_kit::*;
 
-const TOKENS: u32 = crate::PURPLE;
-const WAITERS: u32 = crate::theme::PALETTE.error;
-
 fn reading_color(negative: bool, value: f64) -> u32 {
     if negative {
-        if value == 0. { crate::MUTED } else { WAITERS }
+        if value == 0. {
+            palette().muted
+        } else {
+            palette().error
+        }
     } else {
-        TOKENS
+        palette().accent
     }
 }
 
@@ -111,7 +113,7 @@ impl StepAreaChart {
         if !negative && self.ownership.is_empty() {
             self.count_color(index, value)
         } else if negative && value == 0. {
-            self.zero_line_color(index).unwrap_or(crate::MUTED)
+            self.zero_line_color(index).unwrap_or(palette().muted)
         } else {
             reading_color(negative, value)
         }
@@ -119,14 +121,14 @@ impl StepAreaChart {
 
     fn count_color(&self, index: usize, value: f64) -> u32 {
         if value == 0. {
-            return WAITERS;
+            return palette().error;
         }
         match self.limits.get(index).copied().flatten() {
             Some(limit) if limit > 0 && limit != 0xffff_ffff && value == limit as f64 => {
-                crate::GREEN
+                palette().ok
             }
-            Some(limit) if limit > 0 && value < limit as f64 => crate::theme::PALETTE.warn,
-            _ => crate::MUTED,
+            Some(limit) if limit > 0 && value < limit as f64 => palette().warn,
+            _ => palette().muted,
         }
     }
 
@@ -138,8 +140,8 @@ impl StepAreaChart {
         }
         let depth = self.tokens.points.get(index)?.value?;
         match self.ownership.get(index).copied().flatten()? {
-            0 if depth == 0. => Some(crate::GREEN),
-            owner if owner != 0 && depth > 0. => Some(WAITERS),
+            0 if depth == 0. => Some(palette().ok),
+            owner if owner != 0 && depth > 0. => Some(palette().error),
             _ => None,
         }
     }
@@ -189,7 +191,14 @@ impl StepAreaChart {
                     );
                 }
                 if let Ok(path) = path.build() {
-                    window.paint_path(path, rgb(if negative { WAITERS } else { TOKENS }));
+                    window.paint_path(
+                        path,
+                        rgb(if negative {
+                            palette().error
+                        } else {
+                            palette().accent
+                        }),
+                    );
                 }
             }
             return;
@@ -210,9 +219,9 @@ impl StepAreaChart {
                     size(end - x, (y - zero).abs()),
                 ),
                 rgb(if negative {
-                    crate::theme::PALETTE.step_fill_negative
+                    palette().step_fill_negative
                 } else {
-                    crate::theme::PALETTE.step_fill_positive
+                    palette().step_fill_positive
                 }),
             ));
             outline.move_to(bounds.origin + point(x, y));
@@ -239,17 +248,17 @@ impl StepAreaChart {
                 transition.line_to(bounds.origin + point(end, g.y(sign * next)));
                 if let Ok(path) = transition.build() {
                     let color = if negative {
-                        WAITERS
+                        palette().error
                     } else if self.ownership.is_empty() {
-                        if self.count_color(index, value) == crate::MUTED
-                            || self.count_color(index + 1, next) == crate::MUTED
+                        if self.count_color(index, value) == palette().muted
+                            || self.count_color(index + 1, next) == palette().muted
                         {
-                            crate::MUTED
+                            palette().muted
                         } else {
-                            crate::theme::PALETTE.warn
+                            palette().warn
                         }
                     } else {
-                        TOKENS
+                        palette().accent
                     };
                     window.paint_path(path, rgb(color));
                 }
@@ -379,7 +388,7 @@ impl Plot for StepAreaChart {
                             bounds.origin + point(px((x + 7.).min(g.left + g.width)), g.y(limit)),
                         );
                         if let Ok(path) = dash.build() {
-                            window.paint_path(path, Hsla::from(rgb(TOKENS)).opacity(0.2));
+                            window.paint_path(path, Hsla::from(rgb(palette().accent)).opacity(0.2));
                         }
                         x += 12.;
                     }
@@ -521,18 +530,19 @@ impl Plot for StepAreaChart {
 #[cfg(test)]
 mod tests {
     use super::StepAreaChart as SemaphoreChart;
-    use super::{TOKENS, WAITERS, reading_color};
+    use super::reading_color;
+    use crate::theme::palette;
     use crate::{kernel_model::SemaphoreKey, model};
     use gpui_kit::component::plot::Plot;
     use gpui_kit::{Bounds, TestAppContext, point, px, size};
 
     #[test]
     fn default_colors_do_not_assume_empty_queues_are_full() {
-        assert_eq!(reading_color(true, 0.), crate::MUTED);
-        assert_eq!(reading_color(true, 1.), WAITERS);
-        assert_eq!(reading_color(true, 6.), WAITERS);
-        assert_eq!(reading_color(false, 0.), TOKENS);
-        assert_eq!(reading_color(false, 3.), TOKENS);
+        assert_eq!(reading_color(true, 0.), palette().muted);
+        assert_eq!(reading_color(true, 1.), palette().error);
+        assert_eq!(reading_color(true, 6.), palette().error);
+        assert_eq!(reading_color(false, 0.), palette().accent);
+        assert_eq!(reading_color(false, 3.), palette().accent);
     }
 
     fn chart(current: usize, limit: Option<u64>) -> SemaphoreChart {
@@ -555,23 +565,23 @@ mod tests {
     #[test]
     fn semaphore_outline_tracks_source_count_and_limit() {
         let mut c = chart(12, Some(4));
-        assert_eq!(c.sample_color(0, false, 4.), crate::GREEN);
-        assert_eq!(c.sample_color(1, false, 3.), crate::theme::PALETTE.warn);
-        assert_eq!(c.sample_color(2, false, 1.), crate::theme::PALETTE.warn);
-        assert_eq!(c.sample_color(3, false, 0.), WAITERS); // Red even with waiters.
-        assert_eq!(c.sample_color(10, false, 2.), crate::theme::PALETTE.warn); // Queue unknown, count known.
+        assert_eq!(c.sample_color(0, false, 4.), palette().ok);
+        assert_eq!(c.sample_color(1, false, 3.), palette().warn);
+        assert_eq!(c.sample_color(2, false, 1.), palette().warn);
+        assert_eq!(c.sample_color(3, false, 0.), palette().error); // Red even with waiters.
+        assert_eq!(c.sample_color(10, false, 2.), palette().warn); // Queue unknown, count known.
         assert_eq!(c.zero_line_color(0), None); // No extra semaphore status strip.
         c.limits[1] = Some(3);
-        assert_eq!(c.count_color(1, 3.), crate::GREEN);
+        assert_eq!(c.count_color(1, 3.), palette().ok);
         c.limits[1] = None;
-        assert_eq!(c.count_color(1, 3.), crate::MUTED);
+        assert_eq!(c.count_color(1, 3.), palette().muted);
         c.limits[1] = Some(0);
-        assert_eq!(c.count_color(1, 3.), crate::MUTED);
+        assert_eq!(c.count_color(1, 3.), palette().muted);
         c.limits[1] = Some(0xffff_ffff);
-        assert_eq!(c.count_color(1, 3.), crate::theme::PALETTE.warn);
+        assert_eq!(c.count_color(1, 3.), palette().warn);
         c.limits[1] = Some(4);
-        assert_eq!(c.count_color(1, 5.), crate::MUTED);
-        assert_eq!(c.sample_color(3, true, 1.), WAITERS); // Negative area stays red.
+        assert_eq!(c.count_color(1, 5.), palette().muted);
+        assert_eq!(c.sample_color(3, true, 1.), palette().error); // Negative area stays red.
     }
 
     #[test]
@@ -644,18 +654,18 @@ mod tests {
         assert_eq!(c.upper_label, "Lock depth");
         assert_eq!(c.limit, None);
         assert_eq!(c.maximum, 6.); // Waiter count, not depth, sets the common scale.
-        assert_eq!(c.sample_color(1, true, 0.), WAITERS);
-        assert_eq!(c.sample_color(4, true, 0.), crate::MUTED); // Unknown owner.
-        assert_eq!(c.sample_color(5, true, 0.), crate::MUTED); // Missing object.
-        assert_eq!(c.sample_color(6, true, 0.), crate::GREEN);
-        assert_eq!(c.sample_color(7, true, 6.), WAITERS);
-        assert_eq!(c.zero_line_color(0), Some(crate::GREEN));
-        assert_eq!(c.zero_line_color(1), Some(WAITERS));
+        assert_eq!(c.sample_color(1, true, 0.), palette().error);
+        assert_eq!(c.sample_color(4, true, 0.), palette().muted); // Unknown owner.
+        assert_eq!(c.sample_color(5, true, 0.), palette().muted); // Missing object.
+        assert_eq!(c.sample_color(6, true, 0.), palette().ok);
+        assert_eq!(c.sample_color(7, true, 6.), palette().error);
+        assert_eq!(c.zero_line_color(0), Some(palette().ok));
+        assert_eq!(c.zero_line_color(1), Some(palette().error));
         assert_eq!(c.zero_line_color(2), None); // Waiters > 0.
         assert_eq!(c.zero_line_color(3), None); // Queue unavailable.
         assert_eq!(c.zero_line_color(4), None); // Unknown depth/owner.
         assert_eq!(c.zero_line_color(5), None); // Object absent.
-        assert_eq!(c.zero_line_color(6), Some(crate::GREEN));
+        assert_eq!(c.zero_line_color(6), Some(palette().ok));
         assert_eq!(c.zero_line_color(7), None); // Depth 3, six waiters.
         assert_eq!(c.tokens.points[7].value, Some(3.));
         assert_eq!(c.waiters.points[7].value, Some(6.));
