@@ -904,7 +904,7 @@ impl ThreadsApp {
                             .tooltip(help::brand_tooltip)
                             .when(self.collapsed, |el| {
                                 el.child(
-                                    help::rail_mark(px(28.))
+                                    help::mark(px(28.))
                                         .debug_selector(|| "sidebar-brand-mark".into()),
                                 )
                             })
