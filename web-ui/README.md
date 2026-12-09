@@ -37,7 +37,7 @@ serves the site packaged in it, and `--site DIR` serves any other build. Without
 startup, with `-e/-r/-t/--domain/--frequency` overrides; `--port 0` picks a free
 port, and `--no-open` keeps the browser closed.
 
-The [native development workflow](../README.md#native-live-and-replay) uses
+The [native development workflow](../docs/development.md#native-live-and-replay) uses
 the same adapter but does not require a WASM build. Its `zview_gui.native_host`
 process starts the server on a free loopback port, reports readiness to the
 parent, and shuts down on parent stdin closure.
@@ -53,7 +53,7 @@ An absolute build path also works, provided it stays inside the data root.
 
 From a Zephyr west workspace, `west zview-gui` runs the installed package for
 the current build directory; see the main README's
-[West integration](../README.md#west-integration-west-zview-gui).
+[West integration](../docs/west.md).
 
 The first setup installs nightly Rust, the WASM target and wasm-bindgen under
 `target/tools`. Builds download pinned fonts. No Node/npm or probe is needed for Replay.

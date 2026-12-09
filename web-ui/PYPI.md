@@ -34,7 +34,7 @@ virtual environment setup and more details, see the
 
 Add the `zview-gui` module and ZView's own module (at the release this package
 pins; it provides the `zview` build snippet) to your west manifest, as shown in
-the [project README](https://github.com/zano-systems/zview-gui#west-integration-west-zview-gui).
+the [west integration guide](https://github.com/zano-systems/zview-gui/blob/main/docs/west.md).
 Then:
 
 ```sh
