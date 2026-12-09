@@ -77,7 +77,7 @@ impl ThreadsApp {
 pub(super) fn window_options() -> WindowOptions {
     WindowOptions {
         titlebar: Some(TitlebarOptions {
-            title: Some("ZView".into()),
+            title: Some("ZView by Zano".into()),
             appears_transparent: true,
             traffic_light_position: Some(point(px(9.), (HEIGHT - px(14.)) / 2.)),
         }),
