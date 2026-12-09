@@ -21,25 +21,21 @@ pub(crate) struct Artwork {
     pub aspect: f32,
 }
 
-/* Official brand artwork, tidied from the designer's SVG exports. Dark
- * surfaces use the white/silver set, light surfaces the violet set. */
+/* Official brand artwork, tidied from the designer's SVG exports. The Z
+ * and "za" stay brand violet on every surface; on dark surfaces the
+ * remaining lettering turns white. */
 /// The full-colour gradient "Z" mark.
 pub(crate) const MARK: Artwork = Artwork {
     name: "mark",
     svg: include_bytes!("../assets/brand/zview-mark.svg"),
     aspect: 47.9 / 51.6,
 };
-/// The silver "Z" mark.
-pub(crate) const MARK_SILVER: Artwork = Artwork {
-    name: "silver mark",
-    svg: include_bytes!("../assets/brand/zview-mark-silver.svg"),
-    aspect: 47.9 / 51.6,
-};
-/// The "Zview by zano" logotype with the Z on the right: white text and
-/// silver Z, or violet text and gradient Z.
-pub(crate) const LOGO_WHITE: Artwork = Artwork {
-    name: "white logo",
-    svg: include_bytes!("../assets/brand/zview-logo-white.svg"),
+/// The "Zview by zano" logotype with the Z on the right. On dark surfaces
+/// "Zview", "by" and "no" are white while "za" and the Z keep the
+/// brand violet; on light surfaces everything but "no" is violet.
+pub(crate) const LOGO_DARK: Artwork = Artwork {
+    name: "dark-surface logo",
+    svg: include_bytes!("../assets/brand/zview-logo-dark.svg"),
     aspect: 756. / 230.,
 };
 pub(crate) const LOGO_VIOLET: Artwork = Artwork {
@@ -47,10 +43,11 @@ pub(crate) const LOGO_VIOLET: Artwork = Artwork {
     svg: include_bytes!("../assets/brand/zview-logo-violet.svg"),
     aspect: 756. / 230.,
 };
-/// The "Zview by zano" wordmark without the Z, in white or violet.
-pub(crate) const WORDMARK_WHITE: Artwork = Artwork {
-    name: "white wordmark",
-    svg: include_bytes!("../assets/brand/zview-wordmark-white.svg"),
+/// The "Zview by zano" wordmark without the Z: white with violet "za" on
+/// dark surfaces, or violet throughout on light ones.
+pub(crate) const WORDMARK_DARK: Artwork = Artwork {
+    name: "dark-surface wordmark",
+    svg: include_bytes!("../assets/brand/zview-wordmark-dark.svg"),
     aspect: 543. / 198.,
 };
 pub(crate) const WORDMARK_VIOLET: Artwork = Artwork {
@@ -66,12 +63,11 @@ pub(crate) const ZANO_LOGO: Artwork = Artwork {
     aspect: 1.,
 };
 #[cfg(test)]
-pub(crate) const ARTWORK: [&Artwork; 7] = [
+pub(crate) const ARTWORK: [&Artwork; 6] = [
     &MARK,
-    &MARK_SILVER,
-    &LOGO_WHITE,
+    &LOGO_DARK,
     &LOGO_VIOLET,
-    &WORDMARK_WHITE,
+    &WORDMARK_DARK,
     &WORDMARK_VIOLET,
     &ZANO_LOGO,
 ];
@@ -283,12 +279,6 @@ pub(crate) fn mark(size: Pixels) -> Img {
     brand_image(&MARK, size, size)
 }
 
-/// The collapsed sidebar rail mark (silver on dark, gradient on light), in a
-/// `size` square.
-pub(crate) fn rail_mark(size: Pixels) -> Img {
-    brand_image(for_appearance(&MARK_SILVER, &MARK), size, size)
-}
-
 /// What the sidebar brand explains on hover.
 pub(crate) const BRAND_TAGLINE: &str = "Zephyr runtime inspector";
 
@@ -314,18 +304,18 @@ pub(crate) fn brand_tooltip(window: &mut Window, cx: &mut App) -> AnyView {
 /// The full logotype for the expanded sidebar, at the given width.
 pub(crate) fn logo(width: Pixels) -> Img {
     brand_image(
-        for_appearance(&LOGO_WHITE, &LOGO_VIOLET),
+        for_appearance(&LOGO_DARK, &LOGO_VIOLET),
         width,
-        width / LOGO_WHITE.aspect,
+        width / LOGO_DARK.aspect,
     )
 }
 
 /// The Z-less wordmark for the About lockup, at the given width.
 fn wordmark(width: Pixels) -> Img {
     brand_image(
-        for_appearance(&WORDMARK_WHITE, &WORDMARK_VIOLET),
+        for_appearance(&WORDMARK_DARK, &WORDMARK_VIOLET),
         width,
-        width / WORDMARK_WHITE.aspect,
+        width / WORDMARK_DARK.aspect,
     )
 }
 

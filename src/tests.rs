@@ -1905,7 +1905,7 @@ fn sidebar_brand_stays_centered_and_contained(cx: &mut TestAppContext) {
                 assert!(cx.debug_bounds("sidebar-brand-mark").is_none());
                 let logo = cx.debug_bounds("sidebar-brand-logo").unwrap();
                 assert_eq!(logo.size.width, px(super::SIDEBAR_LOGO_WIDTH));
-                let height = super::SIDEBAR_LOGO_WIDTH / super::help::LOGO_WHITE.aspect;
+                let height = super::SIDEBAR_LOGO_WIDTH / super::help::LOGO_DARK.aspect;
                 assert!((logo.size.height - px(height)).abs() <= px(0.5));
                 logo
             };
