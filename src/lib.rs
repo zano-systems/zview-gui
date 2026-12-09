@@ -46,7 +46,7 @@ use gpui_kit::component::{
     progress::Progress,
     scroll::ScrollableElement,
     select::{SearchableVec, Select, SelectEvent, SelectState},
-    sidebar::{Sidebar, SidebarGroup, SidebarHeader, SidebarMenu, SidebarMenuItem},
+    sidebar::{Sidebar, SidebarGroup, SidebarMenu, SidebarMenuItem},
     tooltip::Tooltip,
 };
 use gpui_kit::prelude::FluentBuilder;
@@ -75,6 +75,8 @@ actions!(
 
 /// Width of the logotype in the expanded sidebar header.
 const SIDEBAR_LOGO_WIDTH: f32 = 176.;
+const SIDEBAR_BRAND_TOP_PAD: f32 = 36.;
+const SIDEBAR_BRAND_BOTTOM_PAD: f32 = 4.;
 
 #[cfg(test)]
 use help::help_text;
@@ -867,22 +869,39 @@ impl ThreadsApp {
             .collapsed(self.collapsed)
             .collapsible(true)
             .header(
-                SidebarHeader::new()
+                // A plain container, not `SidebarHeader`: that component paints a
+                // hover surface for clickable header menus, and the brand only
+                // has a tooltip.
+                div()
                     .debug_selector(|| "sidebar-brand-header".into())
+                    .w_full()
+                    .flex()
                     // Sidebar already supplies horizontal padding around its header.
-                    .py_4()
+                    // The expanded logo sits midway between the titlebar line and
+                    // the first menu item; the "Monitor" label belongs to the
+                    // menu, not to the brand's spacing.
+                    .pt(px(if self.collapsed {
+                        16.
+                    } else {
+                        SIDEBAR_BRAND_TOP_PAD
+                    }))
+                    .pb(px(SIDEBAR_BRAND_BOTTOM_PAD))
                     .px_0()
                     .flex_col()
                     .items_stretch()
-                    .gap_3()
                     .child(
                         div()
+                            .id("sidebar-brand")
                             .debug_selector(|| "sidebar-brand-row".into())
                             .w_full()
+                            // Center on the whole pane: the sidebar's right border
+                            // otherwise leaves the header one pixel left of center.
+                            .pl(px(1.))
                             .flex()
                             .flex_col()
                             .items_center()
-                            .gap_1()
+                            // The tagline and version live in the hover tooltip.
+                            .tooltip(help::brand_tooltip)
                             .when(self.collapsed, |el| {
                                 el.child(
                                     help::rail_mark(px(28.))
@@ -893,15 +912,6 @@ impl ThreadsApp {
                                 el.child(
                                     help::logo(px(SIDEBAR_LOGO_WIDTH))
                                         .debug_selector(|| "sidebar-brand-logo".into()),
-                                )
-                                .child(
-                                    div()
-                                        .debug_selector(|| "sidebar-brand-subtitle".into())
-                                        .max_w_full()
-                                        .text_xs()
-                                        .truncate()
-                                        .text_color(rgb(palette().muted))
-                                        .child("Zephyr runtime inspector"),
                                 )
                             }),
                     ),

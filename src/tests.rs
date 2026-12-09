@@ -1897,7 +1897,6 @@ fn sidebar_brand_stays_centered_and_contained(cx: &mut TestAppContext) {
             let row = cx.debug_bounds("sidebar-brand-row").unwrap();
             let brand = if collapsed {
                 assert!(cx.debug_bounds("sidebar-brand-logo").is_none());
-                assert!(cx.debug_bounds("sidebar-brand-subtitle").is_none());
                 let mark = cx.debug_bounds("sidebar-brand-mark").unwrap();
                 assert_eq!(mark.size.width, px(28.));
                 assert_eq!(mark.size.height, mark.size.width);
@@ -1905,19 +1904,61 @@ fn sidebar_brand_stays_centered_and_contained(cx: &mut TestAppContext) {
             } else {
                 assert!(cx.debug_bounds("sidebar-brand-mark").is_none());
                 let logo = cx.debug_bounds("sidebar-brand-logo").unwrap();
-                let subtitle = cx.debug_bounds("sidebar-brand-subtitle").unwrap();
                 assert_eq!(logo.size.width, px(super::SIDEBAR_LOGO_WIDTH));
                 let height = super::SIDEBAR_LOGO_WIDTH / super::help::LOGO_WHITE.aspect;
                 assert!((logo.size.height - px(height)).abs() <= px(0.5));
-                assert!(subtitle.top() >= logo.bottom());
-                assert!(subtitle.left() >= header.left() && subtitle.right() <= header.right());
-                assert!(subtitle.bottom() <= header.bottom());
-                assert!((subtitle.center().x - logo.center().x).abs() <= px(1.));
                 logo
             };
             assert!(brand.left() >= header.left() && brand.right() <= header.right());
             assert!(brand.top() >= header.top() && brand.bottom() <= header.bottom());
             assert!((brand.center().x - row.center().x).abs() <= px(1.));
+            // Centered on the whole pane, including the sidebar's right border.
+            let pane = cx.debug_bounds("sidebar-pane").unwrap();
+            assert!(
+                (brand.center().x - pane.center().x).abs() <= px(0.5),
+                "brand {brand:?} is off-center in pane {pane:?} (collapsed: {collapsed})"
+            );
+            // The tagline is no longer drawn; it appears with the version on hover.
+            assert!(cx.debug_bounds("sidebar-brand-tooltip").is_none());
+            cx.simulate_event(gpui::MouseMoveEvent {
+                position: brand.center(),
+                ..Default::default()
+            });
+            cx.executor()
+                .advance_clock(std::time::Duration::from_secs(1));
+            cx.run_until_parked();
+            cx.update(|window, cx| window.draw(cx).clear(cx));
+            assert!(
+                cx.debug_bounds("sidebar-brand-tooltip").is_some(),
+                "hovering the brand (collapsed: {collapsed}) shows its tooltip"
+            );
+            // The brand is not a button: hovering must not paint a surface
+            // behind it.
+            cx.update(|window, _| {
+                let header = header.scale(window.scale_factor());
+                // A hover surface fills the header; the tooltip extends past it.
+                let slack = px(1.).scale(window.scale_factor());
+                let surface = window.painted_quads().iter().any(|quad| {
+                    !quad.background.is_transparent()
+                        && quad.bounds.size.width >= header.size.width - slack
+                        && quad.bounds.left() >= header.left() - slack
+                        && quad.bounds.right() <= header.right() + slack
+                        && quad.bounds.top() >= header.top() - slack
+                        && quad.bounds.bottom() <= header.bottom() + slack
+                });
+                assert!(
+                    !surface,
+                    "brand hover paints a surface (collapsed: {collapsed})"
+                );
+            });
+            cx.simulate_event(gpui::MouseMoveEvent {
+                position: gpui::point(px(900.), px(500.)),
+                ..Default::default()
+            });
+            cx.executor()
+                .advance_clock(std::time::Duration::from_secs(1));
+            cx.run_until_parked();
+            cx.update(|window, cx| window.draw(cx).clear(cx));
         }
     }
 }

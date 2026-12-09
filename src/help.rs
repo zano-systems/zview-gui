@@ -289,6 +289,28 @@ pub(crate) fn rail_mark(size: Pixels) -> Img {
     brand_image(for_appearance(&MARK_SILVER, &MARK), size, size)
 }
 
+/// What the sidebar brand explains on hover.
+pub(crate) const BRAND_TAGLINE: &str = "Zephyr runtime inspector";
+
+/// The sidebar brand's hover tooltip: the tagline and the running version.
+pub(crate) fn brand_tooltip(window: &mut Window, cx: &mut App) -> AnyView {
+    Tooltip::element(|_, _| {
+        div()
+            .debug_selector(|| "sidebar-brand-tooltip".into())
+            .flex()
+            .flex_col()
+            .gap_0p5()
+            .child(BRAND_TAGLINE)
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(palette().muted))
+                    .child(format!("Version {}", env!("CARGO_PKG_VERSION"))),
+            )
+    })
+    .build(window, cx)
+}
+
 /// The full logotype for the expanded sidebar, at the given width.
 pub(crate) fn logo(width: Pixels) -> Img {
     brand_image(

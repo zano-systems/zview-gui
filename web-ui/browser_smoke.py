@@ -784,15 +784,15 @@ async def check_live(page, live, screenshot, sockets, dialogs):
                                   full_page=True)
         await page.set_viewport_size({"width": 1400, "height": 1000})
         await page.wait_for_timeout(200)
-        # Navigation is below the shared 32 px header.
-        await page.mouse.click(100, 212)
+        # Navigation is below the shared 32 px header and the sidebar brand.
+        await page.mouse.click(100, 231)
         await wait_state(page, lambda s: s["screen"] == "KernelObjects" and not s["view_loading"],
                          "kernel objects with header controls")
         await click_header(page)
         await wait_state(page, lambda s: s["dialog_open"], "header configuration from kernel objects")
         await page.keyboard.press("Escape")
         await wait_state(page, lambda s: not s["dialog_open"], "kernel configuration dismissal")
-        await page.mouse.click(100, 179)
+        await page.mouse.click(100, 196)
         returned = await wait_state(page, lambda s: s["screen"] == "Overview" and not s["view_loading"], "return to Overview")
         assert returned["history_origin"] > full["history_origin"], returned
         assert returned["history_seconds"] < 1, returned
@@ -889,7 +889,7 @@ async def check_live(page, live, screenshot, sockets, dialogs):
                          and s["displayed_session"] == s["session_id"]
                          and s["frames_received"] >= 2, "heap test live session")
         await page.wait_for_timeout(200)
-        await page.mouse.click(100, 212)
+        await page.mouse.click(100, 231)
         await wait_state(page, lambda s: s["screen"] == "KernelObjects" and not s["view_loading"], "heap list")
         await page.wait_for_timeout(250)
         await page.mouse.click(480, 358)
