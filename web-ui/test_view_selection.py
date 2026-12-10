@@ -52,6 +52,7 @@ class SelectionTests(unittest.TestCase):
         all_objects = compile_view({"screen": "objects", "kind": None, "query": ""}, OBJECTS)
         self.assertEqual(all_objects.groups, frozenset(KERNEL_GROUPS))
         self.assertFalse(all_objects.reads_group("threads"))
+        self.assertFalse(all_objects.reads_group("timers"))
         matched = compile_view({"screen": "objects", "kind": "heaps", "query": "0x00001000"}, OBJECTS)
         self.assertTrue(matched.reads("heaps", A["name"]))
         self.assertFalse(matched.reads("heaps", B["name"]))
@@ -62,6 +63,7 @@ class SelectionTests(unittest.TestCase):
             {"screen": "detail", "group": "unknown", "object": A},
             {"screen": "overview", "heap": A, "extra": True},
             {"screen": "objects", "kind": "threads", "query": ""},
+            {"screen": "objects", "kind": "timers", "query": ""},
         ):
             with self.assertRaises(ValueError):
                 compile_view(view, OBJECTS)
@@ -79,11 +81,12 @@ class SelectionTests(unittest.TestCase):
             selection=Selection(), is_live=True,
             groups={"heaps": group, "threads": SimpleNamespace(usage_window=1)},
             parts={"usage_snapshot"},
-            available={"threads": True, "heaps": True}, absent_features=lambda: (),
+            available={"threads": True, "heaps": True, "timers": True}, absent_features=lambda: (),
             waitq_flavor="simple", connect=lambda: None,
         )
 
         def read_frame():
+            self.assertFalse(scraper.selection.reads_group("timers"))
             groups = {}
             if scraper.selection.reads_group("threads"):
                 reads.append(("threads", THREAD["name"]))
@@ -108,6 +111,8 @@ class SelectionTests(unittest.TestCase):
             self.assertFalse(core.is_polling)
 
         def emit(kind, data):
+            if kind == "capabilities":
+                self.assertEqual(data["groups"], ["threads", "heaps"])
             if kind == "frame":
                 if data["view"] is None:
                     self.assertIn("threads", data["groups"])

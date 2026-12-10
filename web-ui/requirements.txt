@@ -1,4 +1,4 @@
 # Independent from the desktop exporter's older backend contract.
 aiohttp==3.13.3
 PyYAML==6.0.3
-zview==0.28.1
+zview==0.30.1

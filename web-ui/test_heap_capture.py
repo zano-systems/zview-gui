@@ -9,7 +9,6 @@ import threading
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
 
 from aiohttp.test_utils import AioHTTPTestCase
 from test_build_context import make_build
@@ -58,7 +57,7 @@ class CaptureTests(unittest.TestCase):
     def test_real_core_captures_a_controlled_allocate_free_sequence_at_poll_boundaries(self):
         now = [0.]
         layouts = [
-            [{"size": 32, "used": True}, {"size": 96, "used": False}],
+            [{"size": 16, "used": True}, {"size": 16, "used": True}, {"size": 96, "used": False}],
             [{"size": 32, "used": True}, {"size": 32, "used": False},
              {"size": 32, "used": True}, {"size": 32, "used": False}],
             [{"size": 128, "used": False}],
@@ -188,10 +187,11 @@ class CaptureTests(unittest.TestCase):
             if fault and calls[0] == 2:
                 events.put(Notice("Unreadable heap"))
             chunks = [{"size": 32, "used": True}, {"size": 64, "used": False}]
-            events.put(Frame({"threads": [], "heaps": [{
-                **HEAP, "allocated_bytes": 24, "free_bytes": 56,
-                "chunks": chunks if selected[0] and not (fault and calls[0] == 2) else None,
-            }]}, at=100 + now[0]))
+            if not selected[0] or (fault and calls[0] == 2):
+                chunks = None
+            events.put(Frame({"threads": [], "heaps": [
+                HeapInfo(HEAP["name"], HEAP["address"], 56, 24, 24, 30., chunks),
+            ]}, at=100 + now[0]))
 
         @contextlib.contextmanager
         def opened():
@@ -209,8 +209,7 @@ class CaptureTests(unittest.TestCase):
             elif kind == "heap_map":
                 maps.append(data)
 
-        with patch("zview_gui.session.serialize_frame", side_effect=lambda groups: groups):
-            result = read_live(SimpleNamespace(open=opened), stop, emit, capture=capture, period=poll_period)
+        result = read_live(SimpleNamespace(open=opened), stop, emit, capture=capture, period=poll_period)
         self.assertEqual(result, ("stopped", None))
         self.assertIsNone(selected[0])
         return details, maps, frames
