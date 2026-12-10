@@ -5,11 +5,11 @@ starts the [Python session adapter](../web-ui/README.md), connects Live to the
 target described by the build directory, and opens the browser. The adapter
 and the prebuilt browser UI ship together as the
 [`zview-gui` package on PyPI](https://pypi.org/project/zview-gui/), which pins
-the ZView release it is tested with (`zview==0.28.1`). The firmware side still
-needs ZView's own west module: it provides the `zview` snippet that configures
-the build (`-S zview`) and the `west zview` command. Keep it at the same
-release; the adapter's Python code always comes from the PyPI pin, not from
-this checkout. Add both modules to your manifest:
+the ZView release it is tested with. The firmware side still needs ZView's own
+west module: it provides the `zview` snippet (`-S zview`) and the `west zview`
+command. Match the module's tag to the ZView pin of the GUI package you are
+using. The example below uses this checkout's pin (`zview==0.30.1`);
+the published ZView GUI 0.6.0 package still uses ZView 0.28.1.
 
 ```yaml
 manifest:
@@ -21,7 +21,7 @@ manifest:
   projects:
     - name: zview
       remote: wkhadgar
-      revision: v0.28.1  # the release zview-gui pins
+      revision: v0.30.1  # match the ZView pin of your GUI package
       path: modules/tools/zview
       west-commands: scripts/west-commands.yml
     - name: zview-gui

@@ -3,11 +3,11 @@
 import threading
 from glob import escape
 
-from zview.kinds import KINDS
 from zview.selection import Selection
 
-GROUPS = tuple(kind.key for kind in KINDS)
-KERNEL_GROUPS = tuple(group for group in GROUPS if group != "threads")
+# Groups supported by the Rust client, not all groups known to ZView.
+KERNEL_GROUPS = ("heaps", "semaphores", "mutexes", "msgqs", "mem_slabs", "workqs")
+GROUPS = frozenset(("threads", *KERNEL_GROUPS))
 
 
 class ViewBusy(Exception):
@@ -50,7 +50,7 @@ def compile_view(view, objects):
             raise ValueError("Unknown kernel-object group.")
         if not isinstance(view["query"], str) or len(view["query"]) > 256:
             raise ValueError("Object query must be at most 256 characters.")
-        groups = set(KERNEL_GROUPS) if view["kind"] is None else {view["kind"]}
+        groups = KERNEL_GROUPS if view["kind"] is None else {view["kind"]}
         query = view["query"].strip().lower()
         include = [(None, "*")] if not query else [
             (group, escape(row["name"]))

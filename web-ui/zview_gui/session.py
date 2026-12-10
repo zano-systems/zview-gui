@@ -23,6 +23,17 @@ from .view_selection import GROUPS, LiveView, ViewBusy, catalog
 PROTOCOL_VERSION = 5
 CLIENT_QUEUE_SIZE = 16
 POLL_PERIOD = 0.1
+INVENTORY_SELECTION = Selection(groups=GROUPS)
+
+
+def frame_groups(groups):
+    """Serialize a decoded ZView frame for the GUI's wire protocol."""
+    payload = serialize_frame({group: rows for group, rows in groups.items() if group in GROUPS})
+    # ZView's JSON exporter packs chunks into runs. The GUI takes one object
+    # per chunk, so retain the decoder's ordered map (including None or []).
+    for row, heap in zip(payload.get("heaps", ()), groups.get("heaps", ())):
+        row["chunks"] = heap.chunks
+    return payload
 
 
 class SampleRate:
@@ -54,7 +65,7 @@ def read_live(target: Target, stop: threading.Event, emit, *, capture=None,
             if stop.is_set():
                 return "stopped", None
             emit("capabilities", {
-                "groups": list(core.groups),
+                "groups": [group for group in core.groups if group in GROUPS],
                 "missing": list(core.build.missing),
                 "is_waitq_walkable": core.build.is_waitq_walkable,
             })
@@ -70,7 +81,7 @@ def read_live(target: Target, stop: threading.Event, emit, *, capture=None,
                     revision, selected_view, selection = view.snapshot()
                     requested_usage_window = view.usage_window
                     if bootstrap:
-                        selection, selected_view = Selection(), None
+                        selection, selected_view = INVENTORY_SELECTION, None
                     request = None if bootstrap else capture.due()
                 try:
                     # The same Core retains counter deltas across bounded polls.
@@ -104,7 +115,7 @@ def read_live(target: Target, stop: threading.Event, emit, *, capture=None,
                                 first = now
                                 emit("status", {"status": "reading"})
                             rate.add()
-                            groups = serialize_frame(item.groups)
+                            groups = frame_groups(item.groups)
                             emit("frame", {
                                 "decoded_at": item.at,
                                 "live_elapsed": now - first,
@@ -185,7 +196,7 @@ def read_replay(recording: Path, elf: Path, stop: threading.Event, emit):
                         {
                             # Acquisition time, deliberately not a recording timestamp.
                             "decoded_at": item.at,
-                            "groups": serialize_frame(item.groups),
+                            "groups": frame_groups(item.groups),
                         },
                     )
                 elif isinstance(item, Notice):

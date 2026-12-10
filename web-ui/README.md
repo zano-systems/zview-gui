@@ -6,8 +6,12 @@ WebSocket consumption, typed messages, client state and rendering. The browser's
 JavaScript host only initializes GPUI, supplies fonts/preferences, and connects
 the required adapter. Rust owns all session state.
 
-The adapter uses `Target.open()`, `Core`, and `serialize_frame()` directly. It
-does not drive the TUI or implement another ELF/memory-read decoder.
+The adapter uses ZView's headless `Target.open()`, `Core`, and `serialize_frame()`
+directly. ZView 0.30.1's `zview.api` facade imports its curses CLI, so the adapter
+keeps the direct imports to run without curses. It does not implement another
+ELF/memory-read decoder. ZView's JSON serializer compacts heap maps into runs;
+the adapter takes the original ordered chunks from the decoded heap rows to
+keep the GUI's existing wire format.
 
 ## Run
 

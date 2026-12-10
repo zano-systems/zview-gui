@@ -2,6 +2,7 @@
 
 import contextlib
 import importlib.metadata
+import json
 import queue
 import threading
 import unittest
@@ -72,13 +73,35 @@ class ReplayLifecycleTests(unittest.TestCase):
             with self.subTest(terminal=terminal):
                 emitted = []
                 result = self.run_reader(
-                    [Frame({"threads": []}, at=123.0), Notice("last notice"), terminal],
+                    [Frame({"threads": [], "timers": []}, at=123.0), Notice("last notice"), terminal],
                     lambda kind, data: emitted.append((kind, data)),
                 )
                 self.assertEqual(result, expected)
                 self.assertEqual([kind for kind, _ in emitted], ["status", "frame", "notice"])
                 self.assertEqual(emitted[1][1]["decoded_at"], 123.0)
+                self.assertEqual(emitted[1][1]["groups"], {"threads": []})
                 self.assertEqual(emitted[2][1]["message"], "last notice")
+
+    def test_benchmark_replay_preserves_the_recorded_heap_map_on_the_wire(self):
+        benchmark = ROOT / "test-data/zview-bench-60s"
+        frames = json.loads((benchmark / "session-with-heap-maps.json").read_text())
+        expected = frames[0]["heaps"][0]
+        stop = threading.Event()
+        wire_frames = []
+
+        def emit(kind, data):
+            if kind == "frame":
+                wire_frames.append(data["groups"])
+                stop.set()
+
+        self.assertEqual(
+            read_replay(benchmark / "capture.ndjson.gz", benchmark / "zephyr.elf", stop, emit),
+            ("stopped", None),
+        )
+        self.assertEqual(len(wire_frames), 1)
+        heap = next(h for h in wire_frames[0]["heaps"] if h["address"] == expected["address"])
+        self.assertTrue(expected["chunks"])
+        self.assertEqual(heap["chunks"], expected["chunks"])
 
     def test_missing_terminal_is_still_an_error_and_emit_failures_release_resources(self):
         with self.assertRaisesRegex(RuntimeError, "without an end event"):
